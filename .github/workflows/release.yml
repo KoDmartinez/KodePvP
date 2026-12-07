@@ -1,0 +1,33 @@
+# Publica KodePvP en CurseForge al publicar una "Release" en GitHub (etiqueta vX.Y.Z).
+name: Publicar en CurseForge
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}
+      GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Comprobar configuracion
+        run: |
+          if [ -z "$CF_API_KEY" ]; then echo "::error::Falta el secreto CF_API_KEY"; exit 1; fi
+          if ! grep -qE '^## X-Curse-Project-ID: [1-9][0-9]*' KodePvP.toc; then echo "::error::Falta ## X-Curse-Project-ID en KodePvP.toc"; exit 1; fi
+          TAG="${GITHUB_REF_NAME#v}"
+          TOC=$(grep -E '^## Version:' KodePvP.toc | sed 's/## Version: //' | tr -d '\r')
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$TAG" != "$TOC" ]; then
+            echo "::error::La etiqueta ($GITHUB_REF_NAME) no coincide con la version del .toc ($TOC)"; exit 1
+          fi
+          echo "Version $TOC, interfaz $(grep -E '^## Interface:' KodePvP.toc)"
+
+      - name: Empaquetar y subir
+        uses: BigWigsMods/packager@v2
