@@ -1,0 +1,36 @@
+## Interface: 16001
+## Title: KODE PvP
+## Notes: PvP de mundo abierto y duelos: tus estadísticas, lista de matar a la vista, ranking, territorio, radar en el mapa, rangos, temporadas, monedas y tienda. /kpvp
+## Author: KODE
+## Version: 1.0.1
+## SavedVariables: KodePvPDB
+## X-License: MIT
+## X-Category: PvP
+# Numero del proyecto de CurseForge (para la publicacion automatica desde GitHub):
+## X-Curse-Project-ID: 1837837
+## IconTexture: Interface\AddOns\KodePvP\media\coin
+## AddonCompartmentFunc: KodePvP_Compartment
+
+libs\LibStub\LibStub.lua
+libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
+libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
+libs\LibDBIcon-1.0\LibDBIcon-1.0.lua
+
+Core.lua
+Crypto.lua
+Ledger.lua
+Community.lua
+Comm.lua
+Global.lua
+Detect.lua
+Personal.lua
+Radar.lua
+Economy.lua
+Rules.lua
+Announce.lua
+Tooltip.lua
+Theme.lua
+Dash.lua
+UI.lua
+Shop.lua
+Admin.lua

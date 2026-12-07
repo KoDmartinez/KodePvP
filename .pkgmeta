@@ -1,0 +1,16 @@
+# Empaquetador de CurseForge (BigWigsMods/packager)
+package-as: KodePvP
+
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
+ignore:
+  - test
+  - .github
+  - CURSEFORGE.md
+  - README.md
+  - CHANGELOG.md
+  - .gitignore
+
+enable-nolib-creation: no

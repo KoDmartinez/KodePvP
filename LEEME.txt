@@ -1,0 +1,246 @@
+KODE PvP v1.0.1
+===============
+
+PvP de mundo abierto y duelos: tus estadísticas contra cualquier jugador, lista
+de "matar a la vista", ranking con los demás jugadores del addon, rangos,
+temporadas y salón de la fama.
+
+INSTALACIÓN
+  1. Cierra el juego.
+  2. Copia la carpeta "KodePvP" en World of Warcraft\_forever_\Interface\AddOns\
+     (ojo: "Extraer todo" de Windows crea una carpeta de más; KodePvP.toc tiene
+     que quedar en AddOns\KodePvP\KodePvP.toc).
+  3. Si tenías la versión anterior, reemplaza los archivos.
+  4. Puedes borrar KodePvP_Diag y KodeCanalDiag si los tienes.
+
+REINOS PvP Y PvE
+  Son comunidades separadas: rankings, territorio, monedas, radar e historial
+  personal van aparte según el tipo de reino del personaje con el que juegas.
+  Se detecta solo (por el nombre del reino o al entrar en una zona en disputa)
+  y se puede elegir a mano en Opciones > Tipo de reino.
+
+CAPAS
+  El juego reparte a los jugadores de una zona en varias copias (capas) y a veces
+  no os veis aunque estéis en el mismo sitio. KODE PvP lo detecta (mirando
+  cualquier PNJ) y lo marca en el mapa como "otra capa". La única forma de
+  coincidir es hacer grupo: haz clic en su punto del mapa o escribe /kpvp capa
+  para invitarle. Al aceptar, el juego os pone en la misma capa. Con la otra
+  facción no se puede.
+  Solo se marca cuando es fiable (varios PNJ con la misma capa, la diferencia se
+  repite y no os estáis viendo ni vais en grupo). Se puede desactivar el aviso o
+  la detección en Opciones.
+
+IMPORTANTE (1.0.0): LOS DATOS SE REINICIAN
+  Al cargar la 1.0.0 se borra el historial anterior (se conservan tus opciones).
+  El dueño crea la comunidad de nuevo y los demás se unen con el código nuevo.
+  Todos tenéis que tener la 1.0.0: con las 0.x no os veréis.
+  Haz copia de seguridad de WTF\Account\<cuenta>\SavedVariables\KodePvP.lua:
+  ahí está tu llave de seguridad. Si el dueño la pierde, no podrá administrar.
+
+QUÉ HACE
+  - Novedades 1.0.0 (primera versión pública): reinicio de datos; extra por
+    vencer a medallistas, pérdida de influencia (48 h), Trabalomas en tierra y
+    zonas en el idioma de cada uno.
+  - Novedades 0.17.6: los cambios en el recuento (extra por medallistas,
+    pérdida de influencia, punto de Trabalomas y zonas por número) se dejan
+    para la versión 1.0.0, así todas las 0.17 calculan lo mismo.
+  - Novedades 0.17.5: rankings Alianza | Horda con medallas (vencer a un
+    medallista da más), Ranking global con todos los que tienen el addon, zonas
+    en tu idioma y enemigos sin addon como posición aproximada.
+  - Novedades 0.17.4: Resumen de la comunidad interactivo (y por defecto),
+    Ficha con minutos en puntos y lista de jugadores, Estadísticas con actividad
+    y marcador, Territorio visual, pérdida de influencia y mover puntos
+    arrastrándolos en el mapa.
+  - Novedades 0.17.3: iconos del mapa en su sitio, mapa por encima de la
+    ventana, barra de territorio corregida, punto de Trabalomas en tierra, tipo
+    de reino automático y Opciones > Mensajes en el chat.
+  - Novedades 0.17.2: botón Invitar en Comunidad (amigos de Battle.net, grupo,
+    hermandad, por nombre o tu objetivo). Con el addon les sale «¿Unirte?»; sin
+    él, te ofrece mandarles el código por susurro.
+  - Novedades 0.17.1: código en tarjeta con botón Copiar, opciones elegidas
+    marcadas y corregido el código repetido (KODE-AD99-9999) de la 0.17.0.
+  - Novedades 0.17:
+    · Firmas digitales: nadie puede hacerse pasar por el dueño o un administrador.
+    · Logros con premio en monedas y aviso al subir de nivel.
+    · Marcador semanal en el Resumen.
+    · Reclamaciones: cada uno responde las suyas (antes solo el administrador).
+    · Ubicación: por defecto solo con tu facción.
+    · Protección contra mensajes rotos, textos con códigos y avalanchas de datos.
+    · Lanzador LibDataBroker incluido (Titan Panel, ChocolateBar...).
+    · Licencia MIT (LICENSE.txt).
+  - Novedades 0.16.8: logro Trotamundos por zonas distintas (5 min mínimo en cada una).
+  - Novedades 0.16.7: quitada la misión diaria de tiempo en mundo abierto.
+  - Novedades 0.16.6: 5 misiones diarias asequibles y 3 misiones de progreso que
+    no caducan (cada nivel pide un 50 % más y paga un 30 % más). Todo se ajusta en
+    Administrar > Configuración.
+  - Novedades 0.16.5: KODE PvP siempre se abre en Comunidad; el botón del
+    minimapa solo abre y cierra (Reclamar victoria está en el menú).
+  - Novedades 0.16.4: icono de KODE (la K) en el botón del minimapa.
+  - Novedades 0.16.3: botón del minimapa estándar (LibDBIcon) si otro addon trae
+    la biblioteca (por ejemplo Questie), y entrada en el compartimento de addons.
+  - Novedades 0.16.2: los jugadores también se ven en el mapa del continente y
+    del mundo (más pequeños y sin nombre; el nombre, al pasar el ratón).
+  - Novedades 0.16.1:
+    · Aviso cuando hay un error, con instrucciones para copiar el diagnóstico y
+      enviárselo al administrador (dueño) de la comunidad.
+    · Ubicación obligatoria o a elección de cada uno: lo decide el dueño en
+      Comunidad (por defecto, obligatoria).
+    · Ficha: lo de la comunidad separado de lo personal.
+  - Novedades 0.16 (COMUNIDADES):
+    · Comunidad es la primera pantalla. Sin comunidad, el addon funciona en modo
+      personal (solo tus datos) y ese progreso se conserva.
+    · Crea una comunidad (eres su dueño) o únete con un código KODE-XXXX-XXXX.
+      Solo os sincronizáis entre los de la misma comunidad: quien no tenga el
+      código no os ve ni recibe vuestros mensajes.
+    · El dueño elige si el código lo ven todos o solo los administradores, si los
+      nuevos entran solos o con aprobación, y nombra hasta 3 administradores.
+    · Los administradores pueden aceptar y expulsar miembros, gestionar puntos de
+      control, misiones y reclamaciones. La configuración, los ajustes de puntos y
+      monedas, la temporada y los logros son solo del dueño.
+    · Si el dueño sale, la comunidad pasa a su primer administrador o al miembro
+      más antiguo.
+    · Todos tenéis que tener la 0.16: las versiones anteriores ya no se ven.
+  - Novedades 0.15:
+    · Pantalla de Novedades (menú > Novedades); sale sola la primera vez que
+      abres una versión nueva.
+    · Captura de errores del addon: si algo falla aparece un botón rojo
+      «Errores» en la barra de abajo que abre el diagnóstico para copiarlo.
+  - Novedades 0.14.1: barra fija abajo con tus datos, la versión instalada y
+    Sincronizar; sin botón Volver (se navega con el menú).
+  - Novedades 0.14:
+    · Todo en una sola ventana con un menú a la izquierda (como las opciones del
+      juego): PvP, Economía y KODE PvP. El menú se pliega con « y se abre con ».
+    · Tienda, Misiones, Recompensas, Movimientos, Reclamar victoria, Salón de la
+      fama, Compartir, Opciones, Administrar y las fichas de jugador se abren
+      dentro de la ventana, sin ventanas aparte.
+    · Los filtros (facción, Todos/Conectados) están arriba, junto al título de la
+      sección; tus puntos y el botón Sincronizar, al pie del menú.
+  - Novedades 0.13:
+    · Pestaña Logros: solo los tuyos, uno por recuadro con icono grande, nivel,
+      barra y el título que te da. Botón "Usar título" para ponértelo (sale en
+      tu tooltip y en tu ficha) y "Quitar título".
+    · Cada nivel de cada logro da un título; el administrador cambia metas y
+      títulos en Administrar > Logros.
+    · Logros nuevos: Matagigantes (vencer a enemigos de más nivel), Vengador,
+      Campeador (volver a matar a alguien en menos de 10 min), Abusón (10 niveles
+      o más por debajo) y Mercader (monedas ganadas).
+  - Novedades 0.12:
+    · Logros progresivos (pestaña Logros y en la ficha de cada jugador): matar
+      enemigos, asistencias, duelos, minutos en puntos de control, minutos en
+      mundo abierto y recompensas cobradas. El administrador cambia las metas en
+      Administrar > Logros.
+    · Ficha del jugador más visual: retrato de clase, nombre grande, facción,
+      rango y lo que le falta para el siguiente.
+    · Filtro por facción (Ambas / Alianza / Horda) en Mundo, Duelos y Logros.
+    · Los puntos de control solo dan puntos a la facción mientras hay enemigos
+      conectados, y más cuantos más haya (+25 % por enemigo, hasta 5). Todo
+      configurable.
+    · Clic en un punto de la pestaña Territorio: abre el mapa y lo marca.
+    · La pestaña Pendientes solo la ve el administrador.
+  - Novedades 0.11.1:
+    · Controlar un punto da menos puntos a la facción: 0,01 por minuto (0,6 por
+      hora). Se cambia en Administrar > Configuración.
+    · Tienda con iconos grandes y el botón Comprar debajo de cada artículo.
+    · Moneda propia de KODE (icono con la K).
+    · Nombre y apellido de los personajes en todas partes.
+    · Iconos de clase también en la lista de Enemigos.
+    · Filtro "Todos / Conectados" en Mundo, Duelos y Enemigos.
+    · Los jugadores con versiones antiguas del addon (antes de la 0.8) no dicen
+      su tipo de reino y ya no salen (podían ser de un reino PvE). Aparecerán en
+      cuanto actualicen.
+  - Novedades 0.11:
+    · Iconos de clase junto a los nombres y estandartes de Alianza y Horda.
+    · Estadísticas separadas: Alianza a la izquierda y Horda a la derecha, con
+      sus muertes, territorio, puntos por control, jugadores, mejores jugadores
+      y últimas víctimas.
+    · Territorio en directo: barra Alianza/Horda de cada punto, lo ganado en la
+      última hora, quién está dentro ahora y el último cambio. Estando dentro de
+      un punto tu presencia se publica cada 2 minutos.
+    · Aviso del estado de los puntos de tu mapa cada X segundos (Opciones, 120
+      por defecto) y /kpvp punto para verlo cuando quieras.
+    · El rango influye: +10 % de influencia en el territorio por cada rango por
+      encima de Recluta (configurable).
+  - Novedades 0.10.2:
+    · Avisos de muertes de todos los jugadores con el addon: quién ha matado a
+      quién y dónde, también contra jugadores sin el addon. En Opciones > Avisos
+      de muertes eliges cuáles (muertes de tu facción, asesinatos de tu facción,
+      duelos) y cómo (chat, pantalla, sonido). Solo lo de los últimos 10 minutos;
+      lo tuyo ya tiene su propio aviso.
+  - Novedades 0.10.1:
+    · Puntos de control más grandes (80 m) y su área se ve en el mapa y el
+      minimapa con el color de quien lo controla.
+    · Aviso al entrar y salir de un punto de control (se quita en Opciones).
+    · El administrador puede mover cualquier punto (Administrar > Puntos de
+      control > Mover): a su posición o a unas coordenadas del mapa ("45 30").
+  - Novedades 0.10:
+    · Ventana más grande y filas más anchas (más columnas: nivel y zona).
+    · Pestaña Enemigos: quién ha matado a los tuyos, a quién, y cuántas veces lo
+      habéis matado vosotros. Botón "Matar a la vista" en cada uno.
+    · Clic en cualquier jugador (Mundo, Duelos, Enemigos) abre su ficha completa,
+      como tu pestaña Personal: combates, víctimas y quién le mata.
+    · Pestaña Estadísticas: muertes por facción, puntos por territorio, enemigos
+      más peligrosos, zonas más calientes y muertes de los últimos 7 días.
+    · Cada punto de control da puntos por minuto a la facción que lo controla
+      (0,05/min por defecto, configurable) y un descuento en la tienda (2 % por
+      punto, máximo 30 %, configurable).
+    · Posición en mapa y minimapa más precisa: coordenadas del mundo y envío más
+      frecuente cuando te mueves.
+  - Mapa: la posición exacta de los enemigos está oculta; solo ves a los enemigos
+    con el addon de rango inferior al tuyo (configurable por el administrador).
+  - Rango: con más rango, tu escudo y tu rastreo duran más; tu escudo bloquea
+    rastreos de tu rango o inferior y tu rastreo atraviesa escudos de rango inferior.
+  - Recompensa por cabeza: el que mata cobra las monedas y quien la puso se lleva
+    la mitad de los puntos de ese asesinato.
+  - Resumen (pestaña principal): tus puntos, monedas, muertes/asistencias/derrotas,
+    racha, rango, marcador de facciones, territorio, misiones de hoy, pilotos de
+    estado (sincronización, escudo, recompensa, rastreo, enemigos cerca) y la
+    actividad reciente. Con los colores del estilo que elijas.
+  - Personal: apunta tus asesinatos y muertes contra cualquier enemigo (tenga o no
+    el addon), rachas, venganzas, némesis... Pestaña "Personal".
+  - Matar a la vista: quien te mata entra en tu lista y te avisa cuando aparece
+    cerca. Activa las placas de nombre enemigas (tecla V).
+  - Ranking: duelos y mundo abierto contra jugadores con el addon, verificados.
+    Matar a enemigos SIN el addon cuenta igual (mismos puntos, victoria y monedas),
+    sin máximo. Si vais en grupo y lo mata un compañero con el addon mientras tú
+    también peleas, los puntos se reparten: la muerte (M) es para quien tenía la
+    mejor prueba y el otro suma una asistencia (A). Para la facción cuenta UNA muerte.
+    Si te mata alguien sin el addon, cuenta como derrota tuya (D) y sale en el
+    Historial, pero no suma a su facción.
+  - Tooltip: al pasar el ratón por un jugador con el addon ves su rango y puntos.
+  - Anuncios: opcionales, en Opciones (hermandad, grupo...). Desactivados por defecto.
+  - Mapa y radar: aliados (azul) y enemigos vistos por tu facción (rojo) en el mapa
+    del mundo. Tu posición solo se comparte con tu facción, y puedes desactivarlo.
+  - Territorio: se controlan puntos concretos (círculo de 80 m, visible en el mapa). Hay
+    uno fijo en cada mapa en disputa y se pueden crear más (no en ciudades, solo en
+    territorio en disputa). Cada punto es de la facción con más influencia
+    (victorias en mundo abierto y presencia dentro del círculo) en los últimos 7 días.
+  - Monedas y tienda: ganas monedas venciendo enemigos (más cuanto más difícil),
+    con misiones diarias y especiales, en puntos de control y con recompensas.
+    Compras: escudo, rastreo, recompensa por cabeza, potenciador x2, estandarte
+    de zona, punto de control propio y títulos. Solo dentro de KODE PvP.
+  - Sincronización invisible por canal oculto, hermandad y amigos de Battle.net.
+  - Posiciones: se comparten con los jugadores de tu facción con el addon; el
+    dueño puede activar que las vea también el enemigo. El escudo te oculta.
+
+APARIENCIA
+  En Opciones eliges entre 4 estilos (Básico, KODE, Clásico y Retail)
+  y la opacidad del fondo de las ventanas. En el mapa, los jugadores salen con el
+  icono de su clase y su nombre, y los cercanos también en el minimapa.
+
+COMANDOS
+  /kpvp              abrir/cerrar la ventana
+  /kpvp info         explicación completa de reglas y comandos
+  /kpvp personal     tus estadísticas y rivales
+  /kpvp territorio   quién controla cada punto
+  /kpvp tienda       la tienda (Misiones, Recompensas y Movimientos tienen su botón)
+  /kpvp kos [nombre] añadir a tu lista (sin nombre: tu objetivo)
+  /kpvp reclamar     reclamar una victoria en mundo abierto
+  /kpvp compartir    publicar o copiar tu resumen
+  /kpvp fama         salón de la fama
+  /kpvp opciones     sincronización, privacidad, alertas y anuncios
+  /kpvp capa         invitar a grupo a los aliados de tu zona que están en otra capa
+  /kpvp sync · diag · debug · minimapa
+  /kpvp admin        administración (solo el administrador): configuración de
+                     puntos, territorio, monedas, precios, misiones, mapa y rangos
+
+Botón del minimapa: clic para abrir o cerrar, arrastrar para moverlo.
