@@ -9,6 +9,7 @@ PvP de mundo abierto y duelos para **World of Warcraft: Forever** (1.60.1): comu
 
 ## Publishing a new version / Publicar una versión
 
-1. Update `## Version:` in `KodePvP.toc`, `ns.VERSION` in `Core.lua`, `CHANGELOG.md` (English first) and the in-game changelog (`ns.CHANGELOG` in `UI.lua`).
-2. On GitHub: **Releases > Draft a new release**, tag `vX.Y.Z` (same as the .toc), **Publish release**.
-3. The **Publicar en CurseForge** action packages the addon and uploads it to CurseForge (game version 1.60.1, from `## Interface: 16001`).
+1. Update `## Version:` in `KodePvP.toc`, `ns.VERSION` in `Core.lua`, add a `## X.Y.Z` section to `CHANGELOG.md` (English first, then Spanish) and the in-game changelog (`ns.CHANGELOG` in `UI.lua`).
+2. Commit and push to `main`. When the version in `KodePvP.toc` changes, the **Publicar en CurseForge** action creates the tag `X.Y.Z` and the GitHub release, and uploads the file to CurseForge (game version 1.60.1, from `## Interface: 16001`).
+
+Sube la versión en el `.toc` y en `Core.lua`, añade su sección a `CHANGELOG.md`, haz Commit y Push a `main`, y la acción publica sola.
