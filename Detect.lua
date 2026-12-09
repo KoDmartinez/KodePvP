@@ -1,5 +1,7 @@
 -- KODE PvP - Deteccion de duelos, muertes y victorias
 local ADDON, ns = ...
+local T = ns.T
+ns.defer(function() -- (1.0.2) se ejecuta en ADDON_LOADED (Boot.lua)
 local D = {}
 ns.Detect = D
 
@@ -191,7 +193,7 @@ ns.on("CHAT_MSG_SYSTEM", function(msg)
   local wkey, lkey = ns.charKey(r[1]), ns.charKey(r[2])
   local me = ns.me
   -- El mensaje puede traer "Nombre Reino" o solo "Nombre"
-  local function isMe(k, raw) return k == me.key or ns.charName(raw) == me.name and not raw:find("[%s%-]") end
+  local function isMe(k, raw) return k == me.key or ns.charName(raw) == me.name and not raw:find(T("[%s%-]")) end
   local iWin, iLose = isMe(wkey, r[1]), isMe(lkey, r[2])
   ns.dbg("DUELO", msg)
   if not iWin and not iLose then return end
@@ -413,7 +415,7 @@ function D.onClaim(r)
       break
     end
   end
-  ns.notify("claims", string.format("|cffffff00%s|r dice que te ha vencido. Escribe |cffffff00/kpvp|r para aceptarlo o rechazarlo.", ns.short(ns.authorOf(r.id))))
+  ns.notify("claims", string.format(T("|cffffff00%s|r dice que te ha vencido. Escribe |cffffff00/kpvp|r para aceptarlo o rechazarlo."), ns.short(ns.authorOf(r.id))))
 end
 
 -- Alguien dice que me ha matado (honor/objetivo): si mori en ese momento
@@ -450,3 +452,4 @@ ns.listen("READY", function()
   C_Timer.NewTicker(0.5, checkTarget)
   C_Timer.NewTicker(600, prune)
 end)
+end) -- ns.defer

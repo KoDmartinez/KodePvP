@@ -1,8 +1,10 @@
 ## Interface: 16001
 ## Title: KODE PvP
-## Notes: PvP de mundo abierto y duelos: tus estadísticas, lista de matar a la vista, ranking, territorio, radar en el mapa, rangos, temporadas, monedas y tienda. /kpvp
+## Notes: Open-world PvP and duels: your stats, kill-on-sight list, rankings, territory, map radar, ranks, seasons, coins and shop. /kpvp
+## Notes-esES: PvP de mundo abierto y duelos: tus estadísticas, lista de matar a la vista, ranking, territorio, radar en el mapa, rangos, temporadas, monedas y tienda. /kpvp
+## Notes-esMX: PvP de mundo abierto y duelos: tus estadísticas, lista de matar a la vista, ranking, territorio, radar en el mapa, rangos, temporadas, monedas y tienda. /kpvp
 ## Author: KODE
-## Version: 1.0.1
+## Version: 1.0.2
 ## SavedVariables: KodePvPDB
 ## X-License: MIT
 ## X-Category: PvP
@@ -16,6 +18,8 @@ libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
 libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
 libs\LibDBIcon-1.0\LibDBIcon-1.0.lua
 
+Boot.lua
+Locale_en.lua
 Core.lua
 Crypto.lua
 Ledger.lua

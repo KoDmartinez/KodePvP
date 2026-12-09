@@ -3,6 +3,8 @@
 -- compartido: todos los addons llegan al mismo saldo. Una compra solo es
 -- valida si el comprador tenia saldo suficiente en ese momento.
 local ADDON, ns = ...
+local T = ns.T
+ns.defer(function() -- (1.0.2) se ejecuta en ADDON_LOADED (Boot.lua)
 local E = {}
 ns.Economy = E
 
@@ -20,45 +22,45 @@ E.POINT_DAY_CAP = 12      -- maximo de monedas al dia por presencia
 
 -- Tienda
 E.ITEMS = {
-  { id = "shield", name = "Escudo", cost = 40, dur = 1800,
-    desc = "30 min sin aparecer en el radar, avistamientos ni alertas de los enemigos. Bloquea rastreos." },
-  { id = "track", name = "Rastreo", cost = 60, dur = 180, target = true,
-    desc = "3 min viendo en tu mapa la posición exacta de un enemigo con el addon. Él recibe un aviso." },
-  { id = "bounty", name = "Recompensa por cabeza", cost = 0, target = true, amount = true,
-    desc = "Pones monedas sobre un jugador con el addon. Quien lo venza en mundo abierto se las lleva." },
-  { id = "boost", name = "Potenciador x2", cost = 80, dur = 3600,
-    desc = "Durante 1 h ganas el doble de monedas." },
-  { id = "banner", name = "Estandarte de zona", cost = 120, dur = 7200,
-    desc = "2 h: la influencia de tu facción en la zona donde estás cuenta un 50 % más." },
-  { id = "point", name = "Punto de control propio", cost = 200, dur = 7 * DAY, named = true,
-    desc = "Crea un punto de control en tu posición durante 7 días." },
-  { id = "title", name = "Título", cost = 100, title = true,
-    desc = "Un título para tu tooltip. Se equipa el último que compres." },
+  { id = "shield", name = T("Escudo"), cost = 40, dur = 1800,
+    desc = T("30 min sin aparecer en el radar, avistamientos ni alertas de los enemigos. Bloquea rastreos.") },
+  { id = "track", name = T("Rastreo"), cost = 60, dur = 180, target = true,
+    desc = T("3 min viendo en tu mapa la posición exacta de un enemigo con el addon. Él recibe un aviso.") },
+  { id = "bounty", name = T("Recompensa por cabeza"), cost = 0, target = true, amount = true,
+    desc = T("Pones monedas sobre un jugador con el addon. Quien lo venza en mundo abierto se las lleva.") },
+  { id = "boost", name = T("Potenciador x2"), cost = 80, dur = 3600,
+    desc = T("Durante 1 h ganas el doble de monedas.") },
+  { id = "banner", name = T("Estandarte de zona"), cost = 120, dur = 7200,
+    desc = T("2 h: la influencia de tu facción en la zona donde estás cuenta un 50 % más.") },
+  { id = "point", name = T("Punto de control propio"), cost = 200, dur = 7 * DAY, named = true,
+    desc = T("Crea un punto de control en tu posición durante 7 días.") },
+  { id = "title", name = T("Título"), cost = 100, title = true,
+    desc = T("Un título para tu tooltip. Se equipa el último que compres.") },
 }
 E.ITEM = {}
 for _, it in ipairs(E.ITEMS) do E.ITEM[it.id] = it end
 -- Ponerse un titulo de logro (gratis; solo vale si esta desbloqueado). No sale en la tienda.
-E.ITEM.atitle = { id = "atitle", name = "Título de logro", cost = 0 }
+E.ITEM.atitle = { id = "atitle", name = T("Título de logro"), cost = 0 }
 
-E.TITLES = { "el Implacable", "Cazarrecompensas", "Sombra del bosque", "Señor del territorio", "el Vengador", "Azote de la facción" }
+E.TITLES = { T("el Implacable"), T("Cazarrecompensas"), T("Sombra del bosque"), T("Señor del territorio"), T("el Vengador"), T("Azote de la facción") }
 
 -- Misiones diarias (iguales para todos; cambian cada dia)
 E.DAILY_POOL = {
-  { id = "d1", text = "Consigue 2 victorias en mundo abierto", metric = "wworld", need = 2, reward = 25 },
-  { id = "d2", text = "Mata a 5 enemigos", metric = "kill", need = 5, reward = 20 },
-  { id = "d3", text = "Gana 3 duelos", metric = "wduel", need = 3, reward = 15 },
-  { id = "d4", text = "Pasa 20 minutos en puntos de control", metric = "pmin", need = 20, reward = 20 },
-  { id = "d5", text = "Vence a un enemigo de tu nivel o superior", metric = "hard", need = 1, reward = 25 },
-  { id = "d6", text = "Pasa 60 minutos en mundo abierto", metric = "zmin", need = 60, reward = 10, off = true }, -- quitada (0.16.7)
-  { id = "d7", text = "Véngate de quien te ha vencido", metric = "revenge", need = 1, reward = 30 },
+  { id = "d1", text = T("Consigue 2 victorias en mundo abierto"), metric = "wworld", need = 2, reward = 25 },
+  { id = "d2", text = T("Mata a 5 enemigos"), metric = "kill", need = 5, reward = 20 },
+  { id = "d3", text = T("Gana 3 duelos"), metric = "wduel", need = 3, reward = 15 },
+  { id = "d4", text = T("Pasa 20 minutos en puntos de control"), metric = "pmin", need = 20, reward = 20 },
+  { id = "d5", text = T("Vence a un enemigo de tu nivel o superior"), metric = "hard", need = 1, reward = 25 },
+  { id = "d6", text = T("Pasa 60 minutos en mundo abierto"), metric = "zmin", need = 60, reward = 10, off = true }, -- quitada (0.16.7)
+  { id = "d7", text = T("Véngate de quien te ha vencido"), metric = "revenge", need = 1, reward = 30 },
 }
 
 -- Misiones de progreso: duran hasta que se completan y entonces las sustituye la
 -- siguiente, un poco mas dificil (y con mas premio). Cada jugador lleva su nivel.
 E.CHAINS = {
-  { id = "c1", name = "Cazador incansable", metric = "kill", unit = "enemigos", need = 5, reward = 30, verb = "Mata a %d enemigos" },
-  { id = "c2", name = "Guardián del territorio", metric = "pmin", unit = "minutos", need = 30, reward = 30, verb = "Pasa %d minutos en puntos de control" },
-  { id = "c3", name = "Azote del enemigo", metric = "wworld", unit = "victorias", need = 3, reward = 30, verb = "Consigue %d victorias en mundo abierto" },
+  { id = "c1", name = T("Cazador incansable"), metric = "kill", unit = T("enemigos"), need = 5, reward = 30, verb = T("Mata a %d enemigos") },
+  { id = "c2", name = T("Guardián del territorio"), metric = "pmin", unit = T("minutos"), need = 30, reward = 30, verb = T("Pasa %d minutos en puntos de control") },
+  { id = "c3", name = T("Azote del enemigo"), metric = "wworld", unit = T("victorias"), need = 3, reward = 30, verb = T("Consigue %d victorias en mundo abierto") },
 }
 function E.chainNeed(ch, tier)
   return math.max(1, math.floor(ch.need * (ns.cfg("chainGrow") or 1.5) ^ (tier - 1) + 0.5))
@@ -108,22 +110,22 @@ function E.applyConfig()
     ch.reward = math.max(1, math.floor(c("cr" .. i)))
   end
   -- Textos con las cantidades vigentes
-  E.DAILY_POOL[1].text = "Consigue " .. E.DAILY_POOL[1].need .. " victoria(s) en mundo abierto"
-  E.DAILY_POOL[2].text = "Mata a " .. E.DAILY_POOL[2].need .. " enemigo(s)"
-  E.DAILY_POOL[3].text = "Gana " .. E.DAILY_POOL[3].need .. " duelo(s)"
-  E.DAILY_POOL[4].text = "Pasa " .. E.DAILY_POOL[4].need .. " minutos en puntos de control"
-  E.DAILY_POOL[5].text = "Vence a " .. E.DAILY_POOL[5].need .. " enemigo(s) de tu nivel o superior"
-  E.DAILY_POOL[6].text = "Pasa " .. E.DAILY_POOL[6].need .. " minutos en mundo abierto"
-  E.DAILY_POOL[7].text = "Véngate " .. E.DAILY_POOL[7].need .. " vez/veces de quien te ha vencido"
-  local fmtm = function(sec) return sec >= 3600 and (math.floor(sec / 360) / 10 .. " h") or (math.floor(sec / 60) .. " min") end
+  E.DAILY_POOL[1].text = T("Consigue ") .. E.DAILY_POOL[1].need .. T(" victoria(s) en mundo abierto")
+  E.DAILY_POOL[2].text = T("Mata a ") .. E.DAILY_POOL[2].need .. T(" enemigo(s)")
+  E.DAILY_POOL[3].text = T("Gana ") .. E.DAILY_POOL[3].need .. T(" duelo(s)")
+  E.DAILY_POOL[4].text = T("Pasa ") .. E.DAILY_POOL[4].need .. T(" minutos en puntos de control")
+  E.DAILY_POOL[5].text = T("Vence a ") .. E.DAILY_POOL[5].need .. T(" enemigo(s) de tu nivel o superior")
+  E.DAILY_POOL[6].text = T("Pasa ") .. E.DAILY_POOL[6].need .. T(" minutos en mundo abierto")
+  E.DAILY_POOL[7].text = T("Véngate ") .. E.DAILY_POOL[7].need .. T(" vez/veces de quien te ha vencido")
+  local fmtm = function(sec) return sec >= 3600 and (math.floor(sec / 360) / 10 .. T(" h")) or (math.floor(sec / 60) .. T(" min")) end
   local rp = math.floor((c("rankPower") or 0.1) * 100 + 0.5)
-  E.ITEM.shield.desc = fmtm(E.ITEM.shield.dur) .. " (+" .. rp .. " % por cada rango) sin aparecer en el radar, avistamientos ni alertas de los enemigos. Bloquea rastreos de tu rango o inferior."
-  E.ITEM.track.desc = fmtm(E.ITEM.track.dur) .. " (+" .. rp .. " % por cada rango) viendo en tu mapa la posición exacta de un enemigo con el addon. Atraviesa escudos de rango inferior al tuyo. Él recibe un aviso."
-  E.ITEM.bounty.desc = "Pones monedas (mínimo " .. E.MIN_BOUNTY .. ") sobre un jugador con el addon. Quien lo venza en mundo abierto se lleva las monedas y tú, " ..
-    (math.floor((c("bountyShare") or 0.5) * 100 + 0.5) == 50 and "la mitad" or (math.floor((c("bountyShare") or 0.5) * 100 + 0.5) .. " %")) .. " de sus puntos por ese asesinato."
-  E.ITEM.boost.desc = "Durante " .. fmtm(E.ITEM.boost.dur) .. " ganas el doble de monedas."
-  E.ITEM.banner.desc = fmtm(E.ITEM.banner.dur) .. ": la influencia de tu facción en la zona donde estás cuenta x" .. ns.cfg("bannerMult") .. "."
-  E.ITEM.point.desc = "Crea un punto de control (" .. c("pointRadius") .. " m) en tu posición durante " .. math.floor(c("dPoint")) .. " días. No en ciudades; solo en territorio en disputa."
+  E.ITEM.shield.desc = fmtm(E.ITEM.shield.dur) .. " (+" .. rp .. T(" % por cada rango) sin aparecer en el radar, avistamientos ni alertas de los enemigos. Bloquea rastreos de tu rango o inferior.")
+  E.ITEM.track.desc = fmtm(E.ITEM.track.dur) .. " (+" .. rp .. T(" % por cada rango) viendo en tu mapa la posición exacta de un enemigo con el addon. Atraviesa escudos de rango inferior al tuyo. Él recibe un aviso.")
+  E.ITEM.bounty.desc = T("Pones monedas (mínimo ") .. E.MIN_BOUNTY .. T(") sobre un jugador con el addon. Quien lo venza en mundo abierto se lleva las monedas y tú, ") ..
+    (math.floor((c("bountyShare") or 0.5) * 100 + 0.5) == 50 and T("la mitad") or (math.floor((c("bountyShare") or 0.5) * 100 + 0.5) .. " %")) .. T(" de sus puntos por ese asesinato.")
+  E.ITEM.boost.desc = T("Durante ") .. fmtm(E.ITEM.boost.dur) .. T(" ganas el doble de monedas.")
+  E.ITEM.banner.desc = fmtm(E.ITEM.banner.dur) .. T(": la influencia de tu facción en la zona donde estás cuenta x") .. ns.cfg("bannerMult") .. "."
+  E.ITEM.point.desc = T("Crea un punto de control (") .. c("pointRadius") .. T(" m) en tu posición durante ") .. math.floor(c("dPoint")) .. T(" días. No en ciudades; solo en territorio en disputa.")
 end
 E.MIN_BOUNTY = 10
 
@@ -170,8 +172,8 @@ function E.compute(ctx)
       local pts = v.points[w.tag] or 0
       local coins = round(pts * (v.kind == "world" and E.WORLD_RATE or E.DUEL_RATE) * (inPoint and E.POINT_BONUS or 1))
       if coins < 1 then coins = 1 end
-      earn(v.ts, w.tag, coins, (v.kind == "world" and "Victoria sobre " or "Duelo ganado a ") .. ns.short(v.victim.tag) ..
-        (inPoint and " (punto de control)" or ""), { v = v, first = (i == 1) })
+      earn(v.ts, w.tag, coins, (v.kind == "world" and T("Victoria sobre ") or T("Duelo ganado a ")) .. ns.short(v.victim.tag) ..
+        (inPoint and T(" (punto de control)") or ""), { v = v, first = (i == 1) })
       verifiedKill[w.tag .. "|" .. (ns.charKey(v.victim.char or "") or "") .. "|" .. math.floor(v.ts / 60)] = true
       if v.kind == "world" then
         metric(w.tag, v.ts, "wworld")
@@ -198,7 +200,7 @@ function E.compute(ctx)
     local unvFirst = ctx.unvPts and ctx.unvPts[k.id]
     if unvFirst and seenKill[dkey] then
       -- la prueba elegida para un asesinato sin addon paga aunque haya otra antes
-      earn(k.ts, tag, math.max(1, round(unvFirst * E.WORLD_RATE)), "Asesinato: " .. ns.fullName(k.vchar))
+      earn(k.ts, tag, math.max(1, round(unvFirst * E.WORLD_RATE)), T("Asesinato: ") .. ns.fullName(k.vchar))
     end
     if not seenKill[dkey] then -- un mismo asesinato puede tener varias pruebas
       seenKill[dkey] = true
@@ -209,7 +211,7 @@ function E.compute(ctx)
       local unv = ctx.unvPts and ctx.unvPts[k.id]
       if unv then
         -- enemigo sin el addon: monedas como una victoria de mundo (puntos x tasa), sin tope
-        earn(k.ts, tag, math.max(1, round(unv * E.WORLD_RATE)), "Asesinato: " .. ns.fullName(k.vchar))
+        earn(k.ts, tag, math.max(1, round(unv * E.WORLD_RATE)), T("Asesinato: ") .. ns.fullName(k.vchar))
       elseif not verified and ctx.tagOf and ctx.tagOf(k.vchar) == nil then
         -- otra prueba del mismo asesinato sin addon (ya pagado) o fuera de tope
       elseif not verified then
@@ -219,7 +221,7 @@ function E.compute(ctx)
         perVictim[vk] = (perVictim[vk] or 0) + 1
         if perDay[dk] <= E.KILL_DAY_CAP and perVictim[vk] <= E.KILL_VICTIM_CAP then
           local coins = math.max(1, round(E.KILL_COINS * ctx.levelMult(k.vlvl, k.lvl)))
-          earn(k.ts, tag, coins, "Asesinato: " .. ns.fullName(k.vchar))
+          earn(k.ts, tag, coins, T("Asesinato: ") .. ns.fullName(k.vchar))
         end
       end
     end
@@ -232,14 +234,14 @@ function E.compute(ctx)
   table.sort(zs, function(a, b) return a.ts < b.ts end)
   for _, r in ipairs(zs) do
     local tag = ns.authorOf(r.id)
-    if r.area:sub(1, 2) == "p:" then
+    if r.area:sub(1, 2) == T("p:") then
       metric(tag, r.ts, "pmin", r.min)
       local dk = tag .. "|" .. math.floor(r.ts / DAY)
       local before = pointDay[dk] or 0
       local after = math.min(E.POINT_DAY_CAP, before + r.min / E.POINT_MIN_PER_COIN)
       pointDay[dk] = after
       local coins = math.floor(after) - math.floor(before)
-      if coins > 0 then earn(r.ts, tag, coins, "Presencia en punto de control") end
+      if coins > 0 then earn(r.ts, tag, coins, T("Presencia en punto de control")) end
     else
       metric(tag, r.ts, "zmin", r.min)
     end
@@ -259,7 +261,7 @@ function E.compute(ctx)
         local key = tag .. "|" .. day .. "|" .. ms.id
         if ms.metric == e.m and not daily[key] and a[e.m] >= ms.need then
           daily[key] = e.ts
-          earn(e.ts, tag, ms.reward, "Misión diaria: " .. ms.text)
+          earn(e.ts, tag, ms.reward, T("Misión diaria: ") .. ms.text)
         end
       end
     end
@@ -278,7 +280,7 @@ function E.compute(ctx)
           local guard = 0
           while s.acc >= E.chainNeed(ch, s.tier) and guard < 50 do
             s.acc = s.acc - E.chainNeed(ch, s.tier)
-            earn(e.ts, tag, E.chainReward(ch, s.tier), "Misión de progreso: " .. ch.name .. " (nivel " .. s.tier .. ")")
+            earn(e.ts, tag, E.chainReward(ch, s.tier), T("Misión de progreso: ") .. ch.name .. T(" (nivel ") .. s.tier .. ")")
             s.tier = s.tier + 1
             guard = guard + 1
           end
@@ -293,7 +295,7 @@ function E.compute(ctx)
   for _, a in ipairs(ctx.adminRecs) do
     if a.action == "mission" and a.target and a.value then
       local f = ns.split(a.value, "/")
-      local m = { id = a.target, title = a.note or "Misión", type = f[1], ts = a.ts }
+      local m = { id = a.target, title = a.note or T("Misión"), type = f[1], ts = a.ts }
       if m.type == "kill" then
         m.victim, m.reward, m.expires = f[2], tonumber(f[3]) or 0, tonumber(f[4]) or (a.ts + 7 * DAY)
       elseif m.type == "zone" then
@@ -303,7 +305,7 @@ function E.compute(ctx)
     elseif a.action == "mdel" and a.target then
       missions[a.target] = nil
     elseif a.action == "coins" and a.target and tonumber(a.value) then
-      events[#events + 1] = { ts = a.ts, tag = a.target, delta = tonumber(a.value), reason = "Ajuste del administrador" ..
+      events[#events + 1] = { ts = a.ts, tag = a.target, delta = tonumber(a.value), reason = T("Ajuste del administrador") ..
         (a.note and (": " .. a.note) or ""), earn = false }
     end
   end
@@ -325,7 +327,7 @@ function E.compute(ctx)
             end
             if ok then
               missionDone[id][w.tag] = v.ts
-              earn(v.ts, w.tag, m.reward, "Misión: " .. m.title)
+              earn(v.ts, w.tag, m.reward, T("Misión: ") .. m.title)
             end
           end
         end
@@ -378,7 +380,7 @@ function E.compute(ctx)
       r.valid = valid and true or false
       if valid then
         balance[tag] = balance[tag] - cost
-        if cost > 0 then addLog(tag, r.ts, -cost, "Compra: " .. it.name .. (r.target and (" (" .. ns.short(r.target) .. ")") or "")) end
+        if cost > 0 then addLog(tag, r.ts, -cost, T("Compra: ") .. it.name .. (r.target and (" (" .. ns.short(r.target) .. ")") or "")) end
         local dur = it.dur or 0
         -- Escudo y rastreo duran mas cuanto mas alto es el rango de quien los compra
         local rk = ctx.rankIdx and ctx.rankIdx(tag) or 1
@@ -404,7 +406,7 @@ function E.compute(ctx)
           bounties[#bounties + 1] = { buyer = tag, target = r.target, amount = cost, ts = r.ts, id = r.id }
         elseif r.item == "point" and r.value then
           local v = ns.split(r.value, "/")
-          local cp = { id = "b" .. r.id, name = r.note or "Punto", map = tonumber(v[1]), mx = tonumber(v[2]), my = tonumber(v[3]),
+          local cp = { id = "b" .. r.id, name = r.note or T("Punto"), map = tonumber(v[1]), mx = tonumber(v[2]), my = tonumber(v[3]),
             wx = tonumber(v[4]), wy = tonumber(v[5]), inst = tonumber(v[6]), radius = ns.cfg("pointRadius"), ts = r.ts,
             zone = v[8] ~= "" and v[8] or nil,
             expires = to, owner = tag }
@@ -415,7 +417,7 @@ function E.compute(ctx)
       local delta = e.delta
       if e.earn and boosted(tag, e.ts) then delta = delta * 2 end
       balance[tag] = balance[tag] + delta
-      addLog(tag, e.ts, delta, e.reason .. ((e.earn and delta ~= e.delta) and " (x2)" or ""))
+      addLog(tag, e.ts, delta, e.reason .. ((e.earn and delta ~= e.delta) and T(" (x2)") or ""))
       -- Recompensas por cabeza: la primera victoria de mundo sobre el objetivo las cobra
       if e.v and e.first and e.v.kind == "world" then
         for _, b in ipairs(bounties) do
@@ -427,7 +429,7 @@ function E.compute(ctx)
             b.winners = {}
             for _, w in ipairs(e.v.winners) do
               balance[w.tag] = (balance[w.tag] or 0) + share
-              addLog(w.tag, e.v.ts, share, "Recompensa por " .. ns.short(b.target))
+              addLog(w.tag, e.v.ts, share, T("Recompensa por ") .. ns.short(b.target))
               b.winners[#b.winners + 1] = w.tag
             end
           end
@@ -496,21 +498,21 @@ end
 
 function E.buy(item, target, value, note)
   local it = E.ITEM[item]
-  if not it or not ns.ready then return false, "Artículo desconocido" end
+  if not it or not ns.ready then return false, T("Artículo desconocido") end
   local res = ns.results
   local bal = res and res.eco and res.eco.balance[ns.me.tag] or 0
   local cost = it.amount and math.floor(tonumber(value) or 0) or E.price(item)
-  if it.amount and cost < E.MIN_BOUNTY then return false, "La recompensa mínima es de " .. E.MIN_BOUNTY .. " monedas." end
-  if bal < cost then return false, "No tienes monedas suficientes (" .. bal .. "/" .. cost .. ")." end
-  if it.target and (not target or target == ns.me.tag) then return false, "Elige un jugador." end
+  if it.amount and cost < E.MIN_BOUNTY then return false, T("La recompensa mínima es de ") .. E.MIN_BOUNTY .. T(" monedas.") end
+  if bal < cost then return false, T("No tienes monedas suficientes (") .. bal .. "/" .. cost .. ")." end
+  if it.target and (not target or target == ns.me.tag) then return false, T("Elige un jugador.") end
   if item == "banner" then
-    if ns.inInstance() or not ns.me.zone or ns.me.zone == "" then return false, "Tienes que estar en mundo abierto." end
+    if ns.inInstance() or not ns.me.zone or ns.me.zone == "" then return false, T("Tienes que estar en mundo abierto.") end
     value = ns.me.zone
   elseif item == "point" then
     local okP, why = ns.pointPlaceOK()
     if not okP then return false, why end
     local wx, wy, inst = ns.worldPos()
-    if not wx then return false, "No se puede leer tu posición aquí." end
+    if not wx then return false, T("No se puede leer tu posición aquí.") end
     local map, mx, my = ns.Radar.mapPos()
     local f4 = function(v) return v and string.format("%.4f", v) or "" end
     value = table.concat({ ns.S(map), f4(mx), f4(my), ns.S(wx), ns.S(wy), ns.S(inst or 0), ns.S(ns.cfg("pointRadius")),
@@ -560,8 +562,8 @@ ns.listen("RESULTS", function(res)
   for _, l in ipairs(res.eco.log[me] or {}) do
     if l.ts > db.ecoSeen then
       if l.ts > newest then newest = l.ts end
-      if l.delta > 0 and (l.reason:find("^Misión") or l.reason:find("^Recompensa")) and res.time - l.ts < DAY then
-        ns.notify("coins", string.format("|cffffd100+%d monedas|r · %s", l.delta, l.reason))
+      if l.delta > 0 and (l.reason:find("^Misión") or l.reason:find("^Recompensa") or l.reason:find("^Daily mission") or l.reason:find("^Progression mission") or l.reason:find("^Mission") or l.reason:find("^Bounty")) and res.time - l.ts < DAY then
+        ns.notify("coins", string.format(T("|cffffd100+%d monedas|r · %s"), l.delta, l.reason))
       end
     end
   end
@@ -571,16 +573,17 @@ ns.listen("RESULTS", function(res)
   for _, t in ipairs(res.eco.active.track) do
     if t.target == me and not db.trackSeen[t.id] then
       db.trackSeen[t.id] = true
-      ns.notify("threats", "|cffff4040¡" .. ns.short(t.buyer) .. " te está rastreando durante " .. math.max(1, math.floor((t.to - t.from) / 60 + 0.5)) .. " minutos!|r" ..
-        (t.blocked and " Tu escudo lo bloquea." or (t.pierced and " Su rango es mayor que el tuyo: atraviesa tu escudo."
-          or " Un escudo de tu rango o superior lo bloquearía.")))
+      ns.notify("threats", T("|cffff4040¡") .. ns.short(t.buyer) .. T(" te está rastreando durante ") .. math.max(1, math.floor((t.to - t.from) / 60 + 0.5)) .. T(" minutos!|r") ..
+        (t.blocked and T(" Tu escudo lo bloquea.") or (t.pierced and T(" Su rango es mayor que el tuyo: atraviesa tu escudo.")
+          or T(" Un escudo de tu rango o superior lo bloquearía."))))
     end
   end
   db.bountySeen = db.bountySeen or {}
   for _, b in ipairs(res.eco.bounties) do
     if b.target == me and not b.claimed and not db.bountySeen[b.id] then
       db.bountySeen[b.id] = true
-      ns.notify("threats", "|cffff4040" .. ns.short(b.buyer) .. " ha puesto " .. b.amount .. " monedas por tu cabeza.|r")
+      ns.notify("threats", "|cffff4040" .. ns.short(b.buyer) .. T(" ha puesto ") .. b.amount .. T(" monedas por tu cabeza.|r"))
     end
   end
 end)
+end) -- ns.defer

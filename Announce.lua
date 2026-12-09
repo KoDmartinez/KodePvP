@@ -2,20 +2,22 @@
 -- Automaticos solo en hermandad, oficiales, grupo y banda. En decir, gritar o
 -- canales solo se escribe al pulsar "Compartir" (el juego lo exige).
 local ADDON, ns = ...
+local T = ns.T
+ns.defer(function() -- (1.0.2) se ejecuta en ADDON_LOADED (Boot.lua)
 local A = {}
 ns.Announce = A
 
-local PREFIX = "[KODE PvP] "
+local PREFIX = T("[KODE PvP] ")
 
-A.CHANNELS = { { "GUILD", "Hermandad" }, { "OFFICER", "Oficiales" }, { "PARTY", "Grupo" }, { "RAID", "Banda" } }
+A.CHANNELS = { { "GUILD", T("Hermandad") }, { "OFFICER", T("Oficiales") }, { "PARTY", T("Grupo") }, { "RAID", T("Banda") } }
 A.EVENTS = {
-  { "world", "Victoria en mundo abierto" },
-  { "duel", "Duelo ganado" },
-  { "streak", "Racha de asesinatos" },
-  { "revenge", "Venganza" },
-  { "rank", "Subida de rango" },
-  { "kos", "Matar a alguien de tu lista" },
-  { "season", "Ganar la temporada" },
+  { "world", T("Victoria en mundo abierto") },
+  { "duel", T("Duelo ganado") },
+  { "streak", T("Racha de asesinatos") },
+  { "revenge", T("Venganza") },
+  { "rank", T("Subida de rango") },
+  { "kos", T("Matar a alguien de tu lista") },
+  { "season", T("Ganar la temporada") },
 }
 
 local function cfg()
@@ -70,9 +72,9 @@ ns.listen("V_CONFIRMED", function(v, pts)
   local who = ns.me.name or ns.short(ns.me.tag)
   local victim = ns.fullName(v.victim.char or ns.short(v.victim.tag))
   if v.kind == "world" then
-    A.announce("world", string.format("%s ha vencido a %s en mundo abierto (+%s pts)", who, victim, ns.Rules.num(pts)))
+    A.announce("world", string.format(T("%s ha vencido a %s en mundo abierto (+%s pts)"), who, victim, ns.Rules.num(pts)))
   else
-    A.announce("duel", string.format("%s ha ganado un duelo a %s (+%s pts)", who, victim, ns.Rules.num(pts)))
+    A.announce("duel", string.format(T("%s ha ganado un duelo a %s (+%s pts)"), who, victim, ns.Rules.num(pts)))
   end
 end)
 
@@ -80,10 +82,10 @@ ns.listen("P_KILL_DONE", function(k)
   local a = cfg()
   local who = ns.me.name or "?"
   local victim = ns.fullName(k.char)
-  if k.revenge then A.announce("revenge", string.format("%s se ha vengado de %s", who, victim)) end
-  if k.kos then A.announce("kos", string.format("%s ha acabado con %s, de su lista de matar a la vista", who, victim)) end
+  if k.revenge then A.announce("revenge", string.format(T("%s se ha vengado de %s"), who, victim)) end
+  if k.kos then A.announce("kos", string.format(T("%s ha acabado con %s, de su lista de matar a la vista"), who, victim)) end
   if a.streakN > 0 and k.streak > 0 and k.streak % a.streakN == 0 then
-    A.announce("streak", string.format("%s lleva una racha de %d asesinatos sin morir", who, k.streak))
+    A.announce("streak", string.format(T("%s lleva una racha de %d asesinatos sin morir"), who, k.streak))
   end
 end)
 
@@ -97,8 +99,8 @@ ns.listen("RESULTS", function(res)
   local prev = db.rankSeen[key]
   db.rankSeen[key] = math.max(prev or 0, idx)
   if prev and idx > prev then
-    ns.notify("achievements", "|cffffd100¡Nuevo rango: " .. name .. "!|r")
-    A.announce("rank", string.format("%s ha subido a %s", ns.me.name or "?", name))
+    ns.notify("achievements", T("|cffffd100¡Nuevo rango: ") .. name .. T("!|r"))
+    A.announce("rank", string.format(T("%s ha subido a %s"), ns.me.name or "?", name))
   end
   -- Ganador de la ultima temporada terminada
   local last = res.hall and res.hall[1]
@@ -106,8 +108,8 @@ ns.listen("RESULTS", function(res)
   if last and not db.seasonAnnounced[last.name] then
     db.seasonAnnounced[last.name] = true
     if last.world[1] and last.world[1].tag == me then
-      ns.notify("achievements", "|cffffd100¡Has ganado " .. last.name .. "!|r")
-      A.announce("season", string.format("%s ha ganado %s de KODE PvP", ns.me.name or "?", last.name))
+      ns.notify("achievements", T("|cffffd100¡Has ganado ") .. last.name .. T("!|r"))
+      A.announce("season", string.format(T("%s ha ganado %s de KODE PvP"), ns.me.name or "?", last.name))
     end
   end
 end)
@@ -117,11 +119,11 @@ end)
 -- Cada uno elige en Opciones que avisos quiere y como.
 ---------------------------------------------------------------------------
 A.FEED = {
-  { "allyDied", "Muertes de tu facción" },
-  { "allyKill", "Asesinatos de tu facción" },
-  { "duel", "Duelos" },
+  { "allyDied", T("Muertes de tu facción") },
+  { "allyKill", T("Asesinatos de tu facción") },
+  { "duel", T("Duelos") },
 }
-A.FEED_HOW = { { "chat", "En el chat" }, { "screen", "En pantalla" }, { "sound", "Con sonido" } }
+A.FEED_HOW = { { "chat", T("En el chat") }, { "screen", T("En pantalla") }, { "sound", T("Con sonido") } }
 local FEED_RECENT = 600 -- solo lo de los ultimos 10 min (al sincronizar llega lo antiguo)
 local FEED_MAX = 4      -- avisos por tanda; el resto se resume
 local FEED_WAIT = 30    -- sin addon: esperar por si llega el registro del otro jugador
@@ -142,8 +144,8 @@ local function who(char, tag, fac, noAddon)
   local only = not name or name == "" or name == "?"
   if only then name = tag and ns.short(tag) or "?" end
   local s = (FCOL[fac] or "|cffdddddd") .. name .. "|r"
-  if tag and not only and ns.short(tag) ~= name then s = s .. " |cff999999(" .. ns.short(tag) .. ")|r" end
-  if noAddon then s = s .. " |cff999999(sin addon)|r" end
+  if tag and not only and ns.short(tag) ~= name then s = s .. T(" |cff999999(") .. ns.short(tag) .. T(")|r") end
+  if noAddon then s = s .. T(" |cff999999(sin addon)|r") end
   return s
 end
 
@@ -155,13 +157,13 @@ function A.feedEvents(res)
     if v.status == "ok" and v.victim then
       local names, mine = {}, v.victim.tag == me
       for _, w in ipairs(v.winners) do names[#names + 1] = who(w.char, w.tag, w.fac); mine = mine or w.tag == me end
-      local zone = v.zone and v.zone ~= "" and (" en " .. ns.zoneName(v.zone)) or ""
+      local zone = v.zone and v.zone ~= "" and (T(" en ") .. ns.zoneName(v.zone)) or ""
       if v.kind == "duel" then
-        add("v" .. v.key, v.ts, "duel", table.concat(names, ", ") .. " ha ganado un duelo a " .. who(v.victim.char, v.victim.tag, v.victim.fac) .. zone, mine)
+        add("v" .. v.key, v.ts, "duel", table.concat(names, ", ") .. T(" ha ganado un duelo a ") .. who(v.victim.char, v.victim.tag, v.victim.fac) .. zone, mine)
       else
         local cat = v.victim.fac == myFac and "allyDied" or "allyKill"
-        local verb = #names > 1 and " han matado a " or " ha matado a "
-        add("x" .. v.key, v.ts, cat, table.concat(names, " y ") .. verb .. who(v.victim.char, v.victim.tag, v.victim.fac) .. zone, mine)
+        local verb = #names > 1 and T(" han matado a ") or T(" ha matado a ")
+        add("x" .. v.key, v.ts, cat, table.concat(names, T(" y ")) .. verb .. who(v.victim.char, v.victim.tag, v.victim.fac) .. zone, mine)
       end
     end
   end
@@ -169,15 +171,15 @@ function A.feedEvents(res)
     if k.role ~= "assist" then
       local victimFac = k.fac == "Alliance" and "Horde" or (k.fac == "Horde" and "Alliance" or nil)
       add("u" .. k.tag .. k.ts .. (k.vchar or ""), k.ts, k.fac == myFac and "allyKill" or "allyDied",
-        who(k.char, k.tag, k.fac) .. " ha matado a " .. who(k.vchar, nil, victimFac, true), k.tag == me, true)
+        who(k.char, k.tag, k.fac) .. T(" ha matado a ") .. who(k.vchar, nil, victimFac, true), k.tag == me, true)
     end
   end
   for _, d in ipairs(res.unvDeaths or {}) do
     local killer = d.enemies and d.enemies ~= "" and d.enemies:match("^(%S+)")
     local enemyFac = d.fac == "Alliance" and "Horde" or (d.fac == "Horde" and "Alliance" or nil)
     add("x" .. (d.id or (d.tag .. d.ts)), d.ts, d.fac == myFac and "allyDied" or "allyKill",
-      who(d.char, d.tag, d.fac) .. " ha muerto" .. (killer and (" a manos de " .. who(killer, nil, enemyFac, true)) or "") ..
-      (d.zone and d.zone ~= "" and (" en " .. ns.zoneName(d.zone)) or ""), d.tag == me, true)
+      who(d.char, d.tag, d.fac) .. T(" ha muerto") .. (killer and (T(" a manos de ") .. who(killer, nil, enemyFac, true)) or "") ..
+      (d.zone and d.zone ~= "" and (T(" en ") .. ns.zoneName(d.zone)) or ""), d.tag == me, true)
   end
   table.sort(ev, function(a, b) return a.ts < b.ts end)
   return ev
@@ -203,7 +205,7 @@ function A.killFeed(res)
       if not e.mine and f[e.cat] and now - e.ts <= FEED_RECENT then
         if shown < FEED_MAX then
           shown = shown + 1
-          local tag = e.cat == "allyDied" and "|cffff6060[Muerte]|r " or (e.cat == "duel" and "|cffffd100[Duelo]|r " or "|cff40ff40[Asesinato]|r ")
+          local tag = e.cat == "allyDied" and T("|cffff6060[Muerte]|r ") or (e.cat == "duel" and T("|cffffd100[Duelo]|r ") or T("|cff40ff40[Asesinato]|r "))
           if f.chat and not ns.db.settings.msgSilent then ns.out(tag .. e.text) end
           if f.screen and RaidNotice_AddMessage and RaidWarningFrame then
             pcall(RaidNotice_AddMessage, RaidWarningFrame, e.text, { r = 1, g = 0.82, b = 0 })
@@ -219,7 +221,7 @@ function A.killFeed(res)
     A.feedTimer = true
     C_Timer.After(FEED_WAIT + 1, function() A.feedTimer = nil; if ns.Rules.schedule then ns.Rules.schedule() end end)
   end
-  if extra > 0 and f.chat and not ns.db.settings.msgSilent then ns.out(string.format("|cff999999... y %d aviso(s) más (mira la pestaña Enemigos o el Historial)|r", extra)) end
+  if extra > 0 and f.chat and not ns.db.settings.msgSilent then ns.out(string.format(T("|cff999999... y %d aviso(s) más (mira la pestaña Enemigos o el Historial)|r"), extra)) end
   if shown > 0 and f.sound then pcall(PlaySound, (SOUNDKIT and (sound and SOUNDKIT.RAID_WARNING or SOUNDKIT.IG_QUEST_LOG_OPEN)) or 8959) end
 end
 
@@ -240,12 +242,13 @@ function A.summaryText()
   local d = s and s.duel or { points = 0 }
   local rank = ns.Rules.rankOf(w.points)
   local p = ns.Personal and ns.Personal.summary() or { kills = 0, deaths = 0, best = 0 }
-  return string.format("%s%s: %s (%s pts mundo, %s duelos) · %d asesinatos / %d muertes · mejor racha %d",
+  return string.format(T("%s%s: %s (%s pts mundo, %s duelos) · %d asesinatos / %d muertes · mejor racha %d"),
     PREFIX, ns.me.name or "?", rank, ns.Rules.num(w.points), ns.Rules.num(d.points), p.kills, p.deaths, p.best)
 end
 
 function A.shareTo(chatType, channelNum)
   local text = A.summaryText()
   local ok = pcall(SendChatMessage, text, chatType, nil, channelNum)
-  if not ok then ns.out("No se ha podido escribir en ese canal.") end
+  if not ok then ns.out(T("No se ha podido escribir en ese canal.")) end
 end
+end) -- ns.defer

@@ -2,6 +2,8 @@
 -- presencia por zona (para el control de territorio) y pines en el mapa.
 -- La posicion solo se envia a jugadores de tu faccion, nunca al enemigo.
 local ADDON, ns = ...
+local T = ns.T
+ns.defer(function() -- (1.0.2) se ejecuta en ADDON_LOADED (Boot.lua)
 local R = {}
 ns.Radar = R
 
@@ -45,7 +47,7 @@ local function noteLayer(unit)
   local ok, guid = ns.try(UnitGUID, unit)
   if not ok or type(guid) ~= "string" or ns.isSecret(guid) then return end
   local f = ns.split(guid, "-")
-  if (f[1] ~= "Creature" and f[1] ~= "Vehicle") or not f[5] or f[5] == "" or f[5] == "0" then return end
+  if (f[1] ~= T("Creature") and f[1] ~= T("Vehicle")) or not f[5] or f[5] == "" or f[5] == "0" then return end
   local zone = ns.me.zone
   if not zone or zone == "" then return end
   local before = R.myLayer()
@@ -113,15 +115,15 @@ end
 function R.inviteToLayer(a)
   if not a or not a.char then return false end
   if (a.fac or ns.me.fac) ~= ns.me.fac then
-    ns.out("No se puede coincidir de capa con la otra facción (no se puede hacer grupo).")
+    ns.out(T("No se puede coincidir de capa con la otra facción (no se puede hacer grupo)."))
     return false
   end
   local fn = (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit
   if not fn then return false end
   local ok = pcall(fn, a.char)
   if ok then
-    ns.out("Invitación a grupo enviada a |cffffff00" .. ns.fullName(a.char) .. "|r. Al aceptar, el juego os pone en la misma capa " ..
-      "(puede tardar unos segundos). Después podéis salir del grupo.")
+    ns.out(T("Invitación a grupo enviada a |cffffff00") .. ns.fullName(a.char) .. T("|r. Al aceptar, el juego os pone en la misma capa ") ..
+      T("(puede tardar unos segundos). Después podéis salir del grupo."))
   end
   return ok
 end
@@ -134,8 +136,8 @@ local function checkLayers()
     if R.otherLayer(a) and (a.fac or ns.me.fac) == ns.me.fac and now() - a.ts <= ns.cfg("allyFresh") then
       if not layerWarned[tag] or now() - layerWarned[tag] > math.max(60, ns.msgEvery("layers")) then -- intervalo configurable por jugador
         layerWarned[tag] = now()
-        ns.out(string.format("%s está en tu zona pero en otra capa (no os veis). Escribe |cffffff00/kpvp capa|r " ..
-          "o haz clic en su punto del mapa para invitarle a grupo y coincidir.", ns.fullName(a.char)))
+        ns.out(string.format(T("%s está en tu zona pero en otra capa (no os veis). Escribe |cffffff00/kpvp capa|r ") ..
+          T("o haz clic en su punto del mapa para invitarle a grupo y coincidir."), ns.fullName(a.char)))
       end
     end
   end
@@ -145,7 +147,7 @@ R.checkLayers = checkLayers
 -- /kpvp capa: invita a los aliados que estan en mi zona en otra capa
 function R.joinLayers()
   if not R.myLayer() then
-    ns.out("Todavía no sé en qué capa estás: selecciona o pasa el ratón por encima de cualquier PNJ y vuelve a probar.")
+    ns.out(T("Todavía no sé en qué capa estás: selecciona o pasa el ratón por encima de cualquier PNJ y vuelve a probar."))
     return
   end
   local n = 0
@@ -154,7 +156,7 @@ function R.joinLayers()
       if R.inviteToLayer(a) then n = n + 1 end
     end
   end
-  if n == 0 then ns.out("No hay aliados con KODE PvP en tu zona en otra capa (o aún no sé su capa).") end
+  if n == 0 then ns.out(T("No hay aliados con KODE PvP en tu zona en otra capa (o aún no sé su capa).")) end
 end
 
 ---------------------------------------------------------------------------
@@ -242,7 +244,7 @@ ns.listen("RADAR_SEEN", function(f)
     local t = now()
     if ns.msgOn("kos") and (not lastKosAlert[key] or t - lastKosAlert[key] > math.max(10, ns.msgEvery("kos"))) then
       lastKosAlert[key] = t
-      ns.notify("kos", string.format("|cffff4040%s (de tu lista) visto por %s en %s.|r", ns.fullName(char), ns.S(by), ns.zoneName(f[9])))
+      ns.notify("kos", string.format(T("|cffff4040%s (de tu lista) visto por %s en %s.|r"), ns.fullName(char), ns.S(by), ns.zoneName(f[9])))
       if ns.db.settings.kosSound ~= false then pcall(PlaySound, (SOUNDKIT and SOUNDKIT.RAID_WARNING) or 8959) end
     end
   end
@@ -280,7 +282,7 @@ local function tickPresence()
   if not ns.ready or ns.inInstance() or not ns.me.zone or ns.me.zone == "" then return end
   if lastZone and lastZone ~= ns.me.zone then flushPresence() end
   lastZone = ns.me.zone
-  local zkey = "z:" .. ns.clean(ns.me.zone)
+  local zkey = T("z:") .. ns.clean(ns.me.zone)
   acc[zkey] = (acc[zkey] or 0) + 1
   local x, y, inst = ns.worldPos()
   if x and ns.results then
@@ -292,7 +294,7 @@ local function tickPresence()
   end
   -- dentro de un punto se publica cada 2 min, para que el territorio cambie en directo
   local inPoint = false
-  for area, m in pairs(acc) do if area:sub(1, 2) == "p:" and m >= 2 then inPoint = true end end
+  for area, m in pairs(acc) do if area:sub(1, 2) == T("p:") and m >= 2 then inPoint = true end end
   if inPoint or now() - lastFlush >= PRESENCE_FLUSH then flushPresence() end
 end
 
@@ -334,17 +336,17 @@ function R.territoryStatus(force)
       local inside = R.insideCount(cp)
       local trend = ""
       if t and t.recent and (t.recent.Alliance > 0 or t.recent.Horde > 0) then
-        trend = string.format(" · última hora |cff4a8cff+%s|r / |cffff4a4a+%s|r", ns.Rules.num(ns.round(t.recent.Alliance, 1)), ns.Rules.num(ns.round(t.recent.Horde, 1)))
+        trend = string.format(T(" · última hora |cff4a8cff+%s|r / |cffff4a4a+%s|r"), ns.Rules.num(ns.round(t.recent.Alliance, 1)), ns.Rules.num(ns.round(t.recent.Horde, 1)))
       end
-      ns.out(string.format("%s|cffffd100%s|r: controla %s · |cff4a8cffAlianza %d%%|r - |cffff4a4aHorda %d%%|r%s%s%s",
-        ns.facIcon(t and t.owner or "Neutral", 14), cp.name, t and t.ownerText:gsub("%s*%(.*%)$", "") or "Neutral", pa, 100 - pa, trend,
-        (inside.Alliance + inside.Horde > 0) and string.format(" · dentro: %d A / %d H", inside.Alliance, inside.Horde) or "",
-        dist and (dist <= (cp.radius or 0) and " · |cff40ff40estás dentro|r" or (" · a " .. dist .. " m")) or ""))
+      ns.out(string.format(T("%s|cffffd100%s|r: controla %s · |cff4a8cffAlianza %d%%|r - |cffff4a4aHorda %d%%|r%s%s%s"),
+        ns.facIcon(t and t.owner or T("Neutral"), 14), cp.name, t and t.ownerText:gsub("%s*%(.*%)$", "") or T("Neutral"), pa, 100 - pa, trend,
+        (inside.Alliance + inside.Horde > 0) and string.format(T(" · dentro: %d A / %d H"), inside.Alliance, inside.Horde) or "",
+        dist and (dist <= (cp.radius or 0) and T(" · |cff40ff40estás dentro|r") or (T(" · a ") .. dist .. T(" m"))) or ""))
       found = found + 1
     end
   end
   if found > 0 or force then lastTerrMsg = now() end
-  if force and found == 0 then ns.out("No hay puntos de control en este mapa.") end
+  if force and found == 0 then ns.out(T("No hay puntos de control en este mapa.")) end
 end
 
 ns.on("PLAYER_LOGOUT", function() pcall(flushPresence) end)
@@ -368,7 +370,7 @@ function R.checkPointArea()
       if alert then
         local terr = ns.results.territory and ns.results.territory["p:" .. id]
         local col = R.pointColor(id)
-        local txt = "Entras en el punto de control " .. (cp.name or id) .. " · " .. (terr and terr.ownerText or "Neutral")
+        local txt = T("Entras en el punto de control ") .. (cp.name or id) .. " · " .. (terr and terr.ownerText or T("Neutral"))
         ns.out(txt)
         if UIErrorsFrame and UIErrorsFrame.AddMessage then pcall(UIErrorsFrame.AddMessage, UIErrorsFrame, txt, col[1], col[2], col[3]) end
         pcall(PlaySound, (SOUNDKIT and SOUNDKIT.PVP_THROUGH_QUEUE) or 8458)
@@ -379,7 +381,7 @@ function R.checkPointArea()
     if not now_in[id] then
       insidePts[id] = nil
       if alert then
-        local txt = "Sales del punto de control " .. name
+        local txt = T("Sales del punto de control ") .. name
         ns.out(txt)
         if UIErrorsFrame and UIErrorsFrame.AddMessage then pcall(UIErrorsFrame.AddMessage, UIErrorsFrame, txt, 0.8, 0.8, 0.8) end
       end
@@ -428,7 +430,7 @@ ns.listen("RECORDS_ADDED", function(recs)
     if r.t == "L" and r.map and ns.results and ns.results.eco then
       for _, t in ipairs(ns.results.eco.active.track) do
         if t.buyer == ns.me.tag and t.target == ns.authorOf(r.id) then
-          ns.notify("trackPos", string.format("|cffb070ffRastreo:|r %s está en %s (%.1f, %.1f)", ns.fullName(r.char), ns.zoneName(r.zone),
+          ns.notify("trackPos", string.format(T("|cffb070ffRastreo:|r %s está en %s (%.1f, %.1f)"), ns.fullName(r.char), ns.zoneName(r.zone),
             (r.x or 0) * 100, (r.y or 0) * 100), t.target)
         end
       end
@@ -573,10 +575,10 @@ local function collect(mapID, forMinimap)
     end
     if x then
       local terr = ns.results.territory and ns.results.territory["p:" .. id]
-      local owner = terr and terr.owner or "Neutral"
+      local owner = terr and terr.owner or T("Neutral")
       items[#items + 1] = { x = x, y = y, cpId = cp.map == mapID and id or nil, o = { size = cp.map == mapID and 16 or 12, color = COLORS[owner] or COLORS.Neutral,
         iconPath = BANNER[owner] or BANNER.Neutral, label = names and cp.map == mapID and cp.name or nil,
-        tip = { cp.name, "Punto de control · " .. (terr and terr.ownerText or "Neutral") } } }
+        tip = { cp.name, T("Punto de control · ") .. (terr and terr.ownerText or T("Neutral")) } } }
     end
   end
   local fresh = ns.cfg("allyFresh")
@@ -588,20 +590,20 @@ local function collect(mapID, forMinimap)
       local enemy = (a.fac or ns.me.fac) ~= ns.me.fac
       if not (enemy and (ns.Economy.shielded(tag) or not R.canSeeEnemy(tag))) then
         local other = R.otherLayer(a)
-        local tip = { ns.fullName(a.char), (enemy and "Enemigo con KODE PvP" or "Aliado") .. " · nivel " .. S(a.lvl) .. " " .. S(a.class),
-          "Hace " .. age .. " s" }
+        local tip = { ns.fullName(a.char), (enemy and T("Enemigo con KODE PvP") or T("Aliado")) .. T(" · nivel ") .. S(a.lvl) .. " " .. S(a.class),
+          string.format(T("hace %d s"), age) }
         if enemy and ns.cfg("posEnemyRank") ~= 0 then
           local st = ns.results and ns.results.standings[tag]
-          tip[#tip + 1] = "Rango " .. ns.Rules.rankOf(st and st.world.points or 0) .. " (inferior al tuyo: por eso le ves)"
+          tip[#tip + 1] = T("Rango ") .. ns.Rules.rankOf(st and st.world.points or 0) .. T(" (inferior al tuyo: por eso le ves)")
         end
         if other then
-          tip[#tip + 1] = "|cffff9933En otra capa: no os podéis ver.|r"
-          if not enemy then tip[#tip + 1] = "Clic: invitarle a grupo para pasar a su capa." end
+          tip[#tip + 1] = T("|cffff9933En otra capa: no os podéis ver.|r")
+          if not enemy then tip[#tip + 1] = T("Clic: invitarle a grupo para pasar a su capa.") end
         end
         items[#items + 1] = { x = px, y = py, wx = a.wx, wy = a.wy, inst = a.inst, o = { size = forMinimap and 14 or (onFar and 14 or 18),
           color = enemy and COLORS.enemyAddon or COLORS.ally, class = a.class,
           alpha = fade(age, fresh) * (other and 0.5 or 1),
-          label = (names and not onFar) and (ns.fullName(a.char) .. (other and " (otra capa)" or "")) or nil,
+          label = (names and not onFar) and (ns.fullName(a.char) .. (other and T(" (otra capa)") or "")) or nil,
           tip = tip, invite = (other and not enemy) and a or nil } }
       end
     end
@@ -615,9 +617,9 @@ local function collect(mapID, forMinimap)
       -- (0.17.5) posicion aproximada: es donde estaba quien lo vio (el juego no da la del enemigo)
       items[#items + 1] = { x = sx, y = sy, approx = not sFar and s.map == mapID, o = { size = forMinimap and 14 or (sFar and 14 or 18), color = COLORS.enemy, class = s.class,
         alpha = fade(age, sfresh) * 0.75, label = names and not sFar and ("~" .. ns.fullName(s.char) .. (ns.db.kos[key] and " !" or "")) or nil,
-        tip = { ns.fullName(s.char), "Enemigo · nivel " .. S(s.lvl) .. " " .. S(s.class),
-          "Visto por " .. S(s.by) .. " hace " .. age .. " s" .. (ns.db.kos[key] and " · EN TU LISTA" or ""),
-          "|cffaaaaaaPosición aproximada (hasta unos 40 m): es donde estaba quien lo vio.|r" } } }
+        tip = { ns.fullName(s.char), T("Enemigo · nivel ") .. S(s.lvl) .. " " .. S(s.class),
+          T("Visto por ") .. S(s.by) .. " " .. string.format(T("hace %d s"), age) .. (ns.db.kos[key] and T(" · EN TU LISTA") or ""),
+          T("|cffaaaaaaPosición aproximada (hasta unos 40 m): es donde estaba quien lo vio.|r") } } }
     end
   end
   for _, tp in ipairs(R.trackedPositions()) do
@@ -628,7 +630,7 @@ local function collect(mapID, forMinimap)
       local tFar = p.map ~= mapID
       items[#items + 1] = { x = tx, y = ty, o = { size = forMinimap and 16 or (tFar and 16 or 20), color = COLORS.track,
         label = names and not tFar and ns.fullName(p.char) or nil,
-        tip = { ns.fullName(p.char), "Rastreado (" .. ns.short(tp.track.target) .. ")", "Hace " .. (t - p.ts) .. " s" } } }
+        tip = { ns.fullName(p.char), T("Rastreado (") .. ns.short(tp.track.target) .. ")", string.format(T("hace %d s"), t - p.ts) } } }
     end
   end
   return items
@@ -675,7 +677,7 @@ end
 
 local function pointColor(id)
   local terr = ns.results and ns.results.territory and ns.results.territory["p:" .. id]
-  return COLORS[terr and terr.owner or "Neutral"] or COLORS.Neutral
+  return COLORS[terr and terr.owner or T("Neutral")] or COLORS.Neutral
 end
 R.pointColor = pointColor
 
@@ -737,8 +739,8 @@ end
 
 if StaticPopupDialogs then
   StaticPopupDialogs["KODEPVP_MOVEPOINT"] = {
-    text = "¿Mover el punto de control |cffffd100%s|r a %s?\n\nLo verán todos en cuanto se sincronice.",
-    button1 = "Mover", button2 = "Cancelar",
+    text = T("¿Mover el punto de control |cffffd100%s|r a %s?\n\nLo verán todos en cuanto se sincronice."),
+    button1 = T("Mover"), button2 = T("Cancelar"),
     OnAccept = function(self, data)
       local d = data or (self and self.data)
       if d and ns.Admin and ns.Admin.movePoint then ns.Admin.movePoint(d.id, string.format("%.2f %.2f", d.x * 100, d.y * 100)) end
@@ -809,7 +811,7 @@ function R.refreshMap()
         if canMove and it.cpId and it.o.tip then
           local tip = {}
           for _, l in ipairs(it.o.tip) do tip[#tip + 1] = l end
-          tip[#tip + 1] = "|cff999999Arrastra para moverlo (administración)|r"
+          tip[#tip + 1] = T("|cff999999Arrastra para moverlo (administración)|r")
           it.o.tip = tip
         end
         p:ClearAllPoints()
@@ -833,7 +835,7 @@ function R.refreshMap()
   local okI, info = ns.try(C_Map and C_Map.GetMapInfo, mapID)
   local terr = ns.db.settings.mapPins ~= false and okI and info and ns.results and ns.results.territory
     and ns.results.territory["z:m" .. mapID]
-  label:SetText(terr and ("KODE PvP · " .. terr.ownerText) or "")
+  label:SetText(terr and (T("KODE PvP · ") .. terr.ownerText) or "")
 end
 
 ---------------------------------------------------------------------------
@@ -964,3 +966,4 @@ ns.listen("READY", function()
     if hooksecurefunc then pcall(hooksecurefunc, WorldMapFrame, "OnMapChanged", function() R.refreshMap() end) end
   end
 end)
+end) -- ns.defer

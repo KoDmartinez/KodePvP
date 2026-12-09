@@ -1,6 +1,8 @@
 -- KODE PvP - Lineas extra en el tooltip de los jugadores
 -- Solo las ve quien tiene el addon (las anade el addon de quien mira).
 local ADDON, ns = ...
+local TR = ns.T
+ns.defer(function() -- (1.0.2) se ejecuta en ADDON_LOADED (Boot.lua)
 local T = {}
 ns.Tooltip = T
 
@@ -29,22 +31,22 @@ function T.linesFor(char)
     local titles = ns.Rules.titlesOf(tag, res)
     local bought = ns.Economy and ns.Economy.titleOf(tag)
     local title = bought or titles[1]
-    lines[#lines + 1] = GOLD .. "KODE PvP · " .. rank .. "|r" .. (title and (GREY .. "  (" .. title .. ")|r") or "")
+    lines[#lines + 1] = GOLD .. TR("KODE PvP · ") .. rank .. "|r" .. (title and (GREY .. "  (" .. title .. TR(")|r")) or "")
     lines[#lines + 1] = string.format("Mundo: %s pts (%dV/%dD)   Duelos: %s pts", ns.Rules.num(w.points), w.wins, w.losses, ns.Rules.num(d.points))
     local bounty = ns.Economy and ns.Economy.bountyOn(tag) or 0
-    if bounty > 0 then lines[#lines + 1] = RED .. "Recompensa por su cabeza: " .. bounty .. " monedas|r" end
+    if bounty > 0 then lines[#lines + 1] = RED .. TR("Recompensa por su cabeza: ") .. bounty .. TR(" monedas|r") end
     local p = ns.db.players[tag]
     if p and p.k then
-      lines[#lines + 1] = GREY .. string.format("Estadísticas: %d asesinatos · %d muertes · mejor racha %d (declarado)", p.k, p.d or 0, p.b or 0) .. "|r"
+      lines[#lines + 1] = GREY .. string.format(TR("Estadísticas: %d asesinatos · %d muertes · mejor racha %d (declarado)"), p.k, p.d or 0, p.b or 0) .. "|r"
     end
   end
   local pd = ns.Personal and ns.Personal.data()
   local o = pd and key and pd.opp[key]
   if o and key ~= ns.me.key and (o.kills > 0 or o.deaths > 0) then
-    lines[#lines + 1] = string.format("Tu historial: le has matado %s%d|r · te ha matado %s%d|r", GREEN, o.kills, RED, o.deaths)
+    lines[#lines + 1] = string.format(TR("Tu historial: le has matado %s%d|r · te ha matado %s%d|r"), GREEN, o.kills, RED, o.deaths)
   end
   if key and ns.db.kos and ns.db.kos[key] then
-    lines[#lines + 1] = RED .. "En tu lista de matar a la vista|r"
+    lines[#lines + 1] = RED .. TR("En tu lista de matar a la vista|r")
   end
   return lines
 end
@@ -72,3 +74,4 @@ ns.listen("READY", function()
     pcall(GameTooltip.HookScript, GameTooltip, "OnTooltipSetUnit", function(tt) pcall(onUnit, tt) end)
   end
 end)
+end) -- ns.defer

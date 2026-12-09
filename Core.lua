@@ -1,11 +1,14 @@
 -- KODE PvP - Nucleo: utilidades, base de datos, identidad y eventos
 local ADDON, ns = ...
+ns.defer(function() -- (1.0.2) se ejecuta en ADDON_LOADED (Boot.lua)
 _G.KodePvP = ns -- acceso para depuracion (/dump KodePvP)
 
-ns.VERSION = "1.0.1"
+ns.VERSION = "1.0.2"
 ns.PROTO = 3          -- version del protocolo de sincronizacion (3: 1.0.0 CurseForge, datos reiniciados)
 ns.RULES = 1          -- version de las reglas de puntuacion
 ns.PREFIX = "KODEPVP"
+
+local T = ns.T -- (1.0.2) traduccion: Boot.lua y Locale_en.lua
 -- El administrador es el dueño de la comunidad (Community.lua)
 
 -- Compara versiones "a.b.c": devuelve -1, 0 o 1
@@ -73,7 +76,7 @@ end
 
 -- Quita los caracteres que usamos como separadores en los mensajes
 function ns.clean(v)
-  return (ns.S(v):gsub("[|~%^;,=\n\r]", " "))
+  return (ns.S(v):gsub(T("[|~%^;,=\n\r]"), " "))
 end
 
 function ns.split(s, sep)
@@ -117,7 +120,7 @@ function ns.charKey(full)
   if full == "" then return nil end
   local name, realm = full:match("^([^%s%-]+)[%s%-](.+)$")
   if not name then name, realm = full, "" end
-  realm = realm:gsub("[%s%-']", "")
+  realm = realm:gsub(T("[%s%-']"), "")
   return (name .. "-" .. realm):lower()
 end
 
@@ -170,20 +173,20 @@ end
 -- como respuesta a algo que haces tu (comprar, unirte...) usa ns.out y sale siempre.
 -- { id, texto, segundos entre avisos (nil = sin limite) }
 ns.MSG = {
-  { "kills", "Tus asesinatos y muertes" },
-  { "victory", "Victorias y derrotas confirmadas" },
-  { "coins", "Monedas ganadas (misiones y recompensas)" },
-  { "achievements", "Logros, rangos y temporadas" },
-  { "threats", "Te rastrean o ponen precio a tu cabeza" },
-  { "trackPos", "Posición del enemigo que rastreas", 60 },
-  { "kos", "Enemigos de tu lista cerca o vistos", 120 },
-  { "claims", "Reclamaciones de victoria contra ti" },
-  { "points", "Entrar y salir de puntos de control" },
-  { "territory", "Estado de los puntos de tu mapa", 120 },
-  { "layers", "Aliados en otra capa", 1800 },
-  { "community", "Comunidad e invitaciones" },
-  { "version", "Hay una versión nueva", 3600 },
-  { "errors", "Errores del addon (para reportarlos)", 300 },
+  { "kills", T("Tus asesinatos y muertes") },
+  { "victory", T("Victorias y derrotas confirmadas") },
+  { "coins", T("Monedas ganadas (misiones y recompensas)") },
+  { "achievements", T("Logros, rangos y temporadas") },
+  { "threats", T("Te rastrean o ponen precio a tu cabeza") },
+  { "trackPos", T("Posición del enemigo que rastreas"), 60 },
+  { "kos", T("Enemigos de tu lista cerca o vistos"), 120 },
+  { "claims", T("Reclamaciones de victoria contra ti") },
+  { "points", T("Entrar y salir de puntos de control") },
+  { "territory", T("Estado de los puntos de tu mapa"), 120 },
+  { "layers", T("Aliados en otra capa"), 1800 },
+  { "community", T("Comunidad e invitaciones") },
+  { "version", T("Hay una versión nueva"), 3600 },
+  { "errors", T("Errores del addon (para reportarlos)"), 300 },
 }
 ns.MSG_BY = {}
 for _, m in ipairs(ns.MSG) do ns.MSG_BY[m[1]] = m end
@@ -250,10 +253,10 @@ end
 function ns.errorNotice()
   if not ns.msgOn("errors") then return end
   local to = ns.errorReportTo()
-  ns.out("|cffff4040Ha habido un error en KODE PvP que conviene reportar.|r Pulsa el botón rojo «Errores» de abajo (o escribe /kpvp diag), " ..
-    "copia todo con Ctrl+A y Ctrl+C y " .. (to and ("envíaselo a |cffffd100" .. to .. "|r (el administrador de tu comunidad).") or "guárdalo para revisarlo."))
+  ns.out(T("|cffff4040Ha habido un error en KODE PvP que conviene reportar.|r Pulsa el botón rojo «Errores» de abajo (o escribe /kpvp diag), ") ..
+    T("copia todo con Ctrl+A y Ctrl+C y ") .. (to and (T("envíaselo a |cffffd100") .. to .. T("|r (el administrador de tu comunidad).")) or T("guárdalo para revisarlo.")))
   if RaidNotice_AddMessage and RaidWarningFrame then
-    pcall(RaidNotice_AddMessage, RaidWarningFrame, "KODE PvP: ha habido un error. Pulsa «Errores» abajo para reportarlo.", { r = 1, g = 0.3, b = 0.3 })
+    pcall(RaidNotice_AddMessage, RaidWarningFrame, T("KODE PvP: ha habido un error. Pulsa «Errores» abajo para reportarlo."), { r = 1, g = 0.3, b = 0.3 })
   end
 end
 
@@ -276,7 +279,7 @@ function ns.dbg(kind, text)
   d[#d + 1] = date("%d/%m %H:%M:%S", ns.now()) .. " | " .. kind .. " | " .. (text or "")
   while #d > 800 do table.remove(d, 1) end
   if ns.db.settings.debug then
-    DEFAULT_CHAT_FRAME:AddMessage("|cff888888[KPvP " .. kind .. "]|r " .. (text or ""))
+    DEFAULT_CHAT_FRAME:AddMessage("|cff888888[KPvP " .. kind .. T("]|r ") .. (text or ""))
   end
 end
 
@@ -305,6 +308,17 @@ function ns.on(event, fn)
     end
   end
   table.insert(gameHandlers[event], fn)
+end
+
+-- (1.0.2) Lanza a mano un evento del juego (Boot.lua: ADDON_LOADED llega antes de que
+-- se ejecuten los modulos)
+function ns.dispatchGame(event, ...)
+  local list = gameHandlers[event]
+  if not list then return end
+  for _, fn in ipairs(list) do
+    local ok, err = pcall(fn, ...)
+    if not ok then ns.dbg("ERROR", event .. ": " .. ns.S(err)) end
+  end
 end
 
 function ns.listen(name, fn)
@@ -464,9 +478,9 @@ end
 -- ¿Se puede crear aqui un punto de control? Fuera de instancias y ciudades
 -- (descanso) y solo en territorio en disputa entre Alianza y Horda.
 function ns.pointPlaceOK()
-  if ns.inInstance() then return false, "No se puede crear dentro de una instancia." end
+  if ns.inInstance() then return false, T("No se puede crear dentro de una instancia.") end
   local okR, resting = ns.try(IsResting)
-  if okR and ns.isTrue(resting) then return false, "No se puede crear en una ciudad o posada." end
+  if okR and ns.isTrue(resting) then return false, T("No se puede crear en una ciudad o posada.") end
   local pvp
   local f = (C_PvP and C_PvP.GetZonePVPInfo) or GetZonePVPInfo
   if f then local ok, t = ns.try(f); if ok and type(t) == "string" and not ns.isSecret(t) then pvp = t end end
@@ -476,7 +490,7 @@ function ns.pointPlaceOK()
     local map = ns.Radar and ns.Radar.mapPos and ns.Radar.mapPos()
     if map and ns.Rules and ns.Rules.FIXED_BY_MAP and ns.Rules.FIXED_BY_MAP[map] then return true end
   end
-  return false, "Solo en territorio en disputa entre Alianza y Horda (no en ciudades ni zonas de una facción)."
+  return false, T("Solo en territorio en disputa entre Alianza y Horda (no en ciudades ni zonas de una facción).")
 end
 
 -- Iconos para meter en textos: clase, faccion y barras de color
@@ -491,7 +505,7 @@ end
 ns.FAC_ICON = { Alliance = "Interface\\Icons\\INV_BannerPVP_02", Horde = "Interface\\Icons\\INV_BannerPVP_01",
   Neutral = "Interface\\Icons\\Ability_DualWield", Disputada = "Interface\\Icons\\Ability_DualWield" }
 function ns.facIcon(fac, size)
-  local p = ns.FAC_ICON[fac or "Neutral"] or ns.FAC_ICON.Neutral
+  local p = ns.FAC_ICON[fac or T("Neutral")] or ns.FAC_ICON.Neutral
   size = size or 14
   return string.format("|T%s:%d:%d:0:0:64:64:5:59:5:59|t ", p, size, size)
 end
@@ -500,7 +514,7 @@ end
 ns.COIN_TEX = "Interface\\AddOns\\KodePvP\\media\\coin"
 function ns.coin()
   -- tamano 0 = la altura de la letra del texto (asi no se sale ni tapa nada)
-  return "|T" .. ns.COIN_TEX .. ":0|t"
+  return "|T" .. ns.COIN_TEX .. T(":0|t")
 end
 
 -- Barra de color en texto: tramos { {frac, r, g, b}, ... } (0-255), ancho total w
@@ -539,13 +553,13 @@ ns.on("PLAYER_LOGIN", function()
       if ns.db.wiped then
         ns.db.wiped = nil
         C_Timer.After(6, function()
-          ns.out("|cffffd700Versión " .. ns.VERSION .. ": los datos se han reiniciado. Crea o únete de nuevo a la comunidad con el código nuevo.|r")
+          ns.out(T("|cffffd700Versión ") .. ns.VERSION .. T(": los datos se han reiniciado. Crea o únete de nuevo a la comunidad con el código nuevo.|r"))
         end)
       end
     elseif attempt < 10 then
       C_Timer.After(3, function() start(attempt + 1) end)
     else
-      ns.out("No se ha podido leer tu BattleTag. KODE PvP necesita Battle.net para funcionar.")
+      ns.out(T("No se ha podido leer tu BattleTag. KODE PvP necesita Battle.net para funcionar."))
     end
   end
   start(1)
@@ -560,90 +574,90 @@ ns.on("ZONE_CHANGED_NEW_AREA", function() ns.refreshMe() end)
 -- addons usan los mismos. ns.cfg(clave) devuelve el valor vigente.
 ---------------------------------------------------------------------------
 ns.CFG = {
-  { s = "Puntos" },
-  { "world", "Puntos base en mundo abierto", 20 },
-  { "duel", "Puntos base en duelo", 10 },
-  { "step", "Factor por nivel de diferencia (0,1 = 10 %)", 0.1 },
-  { "max", "Multiplicador máximo por nivel", 3 },
-  { "floor", "Multiplicador mínimo (y mínimo garantizado)", 0.1 },
-  { "rep", "Mundo: penalización por repetir víctima en 24 h (0,1 = 10 %)", 0.1 },
-  { "unvPct", "Mundo: puntos al matar a alguien sin el addon (1 = igual que con addon)", 1 },
-  { "medalPct", "Extra por vencer a un medallista de su facción: % para el oro (plata 2/3, bronce 1/3)", 50 },
-  { "unvDay", "Mundo: asesinatos sin addon que puntúan al día (0 = sin tope)", 0 },
-  { "unvVictim", "Mundo: de ellos, máximo por la misma víctima al día (0 = sin tope)", 0 },
-  { "auto", "Horas para aceptar sola una reclamación", 24 },
-  { s = "Territorio" },
-  { "terrDays", "Días que cuentan para el territorio", 7 },
-  { "presMin", "Influencia por minuto de presencia", 0.2 },
-  { "presCap", "Tope de influencia por presencia (jugador, zona y día)", 12 },
-  { "ctrlShare", "Porcentaje para controlar una zona (0,55 = 55 %)", 0.55 },
-  { "ctrlMin", "Influencia mínima para que un punto tenga dueño", 10 },
-  { "ctrlHalfLife", "Pérdida de influencia: horas hasta que vale la mitad (0 = no se pierde)", 48 },
-  { "ctrlPerMin", "Puntos para la facción por cada minuto que controla un punto (0,01 = 0,6 por hora)", 0.01 },
-  { "rankCtrl", "Territorio: influencia extra por cada rango por encima de Recluta (0,1 = +10 %)", 0.1 },
-  { "ctrlNeedEnemy", "Puntos por control solo con enemigos conectados (1 = sí, 0 = no)", 1 },
-  { "ctrlPerEnemy", "Puntos por control: extra por cada enemigo conectado más (0,25 = +25 %)", 0.25 },
-  { "ctrlEnemyMax", "Puntos por control: máximo de enemigos conectados que cuentan", 5 },
-  { "ctrlDiscount", "Descuento en la tienda por cada punto que controla tu facción (0,02 = 2 %)", 0.02 },
-  { "ctrlDiscMax", "Descuento máximo en la tienda (0,3 = 30 %)", 0.3 },
-  { "pointRadius", "Radio de los puntos de control (metros)", 80 },
-  { "bannerMult", "Multiplicador del estandarte de zona", 1.5 },
-  { s = "Monedas" },
-  { "worldRate", "Monedas por punto de victoria en mundo abierto", 0.5 },
-  { "duelRate", "Monedas por punto de duelo", 0.3 },
-  { "pointBonus", "Multiplicador de monedas por vencer en un punto de control", 1.5 },
-  { "killCoins", "Monedas por asesinato sin confirmar de alguien CON addon (antes del nivel)", 2 },
-  { "killDayCap", "Máximo de esos asesinatos sin confirmar que pagan al día", 20 },
-  { "killVictimCap", "Máximo por la misma víctima al día", 3 },
-  { "pointMinPerCoin", "Minutos en un punto de control por moneda", 5 },
-  { "pointDayCap", "Máximo de monedas al día por puntos de control", 12 },
-  { s = "Tienda: precios" },
-  { "pShield", "Escudo", 40 },
-  { "pTrack", "Rastreo", 60 },
-  { "pBoost", "Potenciador x2", 80 },
-  { "pBanner", "Estandarte de zona", 120 },
-  { "pPoint", "Punto de control propio", 200 },
-  { "pTitle", "Título", 100 },
-  { "minBounty", "Recompensa por cabeza mínima", 10 },
-  { s = "Tienda: duración (minutos)" },
-  { "dShield", "Escudo", 30 },
-  { "dTrack", "Rastreo", 3 },
-  { "dBoost", "Potenciador x2", 60 },
-  { "dBanner", "Estandarte de zona", 120 },
-  { "dPoint", "Punto de control propio (días)", 7 },
-  { s = "Misiones diarias: premio y objetivo" },
-  { "dailyCount", "Misiones diarias cada día (de 1 a 6)", 5 },
-  { "rd1", "Victorias en mundo abierto: premio", 15 }, { "nd1", "Victorias en mundo abierto: cuántas", 1 },
-  { "rd2", "Matar enemigos: premio", 15 }, { "nd2", "Matar enemigos: cuántos", 3 },
-  { "rd3", "Ganar duelos: premio", 10 }, { "nd3", "Ganar duelos: cuántos", 1 },
-  { "rd4", "Minutos en puntos de control: premio", 15 }, { "nd4", "Minutos en puntos de control: cuántos", 10 },
-  { "rd5", "Vencer a alguien de tu nivel o más: premio", 20 }, { "nd5", "Vencer a alguien de tu nivel o más: cuántos", 1 },
-  { "rd7", "Venganzas: premio", 20 }, { "nd7", "Venganzas: cuántas", 1 },
-  { s = "Misiones de progreso (al completarlas, la siguiente pide más y paga más)" },
-  { "cn1", "Cazador incansable: enemigos a matar en el nivel 1", 5 }, { "cr1", "Cazador incansable: premio del nivel 1", 30 },
-  { "cn2", "Guardián del territorio: minutos en puntos en el nivel 1", 30 }, { "cr2", "Guardián del territorio: premio del nivel 1", 30 },
-  { "cn3", "Azote del enemigo: victorias en mundo abierto en el nivel 1", 3 }, { "cr3", "Azote del enemigo: premio del nivel 1", 30 },
-  { "chainGrow", "Misiones de progreso: lo que pide cada nivel más que el anterior (1,5 = +50 %)", 1.5 },
-  { "chainRewardGrow", "Misiones de progreso: premio de cada nivel más que el anterior (1,3 = +30 %)", 1.3 },
-  { s = "Logros" },
-  { "achCoins", "Monedas por logro: el nivel N paga N veces esto (0 = sin premio)", 10 },
-  { s = "Mapa y radar" },
-  { "posAll", "Compartir posiciones también con el enemigo (1 = sí, 0 = no)", 0 },
-  { "posForce", "Obligar a compartir la posición exacta (1 = sí, 0 = cada uno elige)", 1 },
-  { "posEnemyRank", "Enemigos en el mapa: 1 = solo los de rango inferior al tuyo, 0 = todos", 1 },
-  { "rankPower", "Escudo y rastreo: duración extra por cada rango por encima de Recluta (0,1 = +10 %)", 0.1 },
-  { "bountyShare", "Recompensa por cabeza: parte de los puntos del asesinato para quien la puso (0,5 = mitad)", 0.5 },
-  { "posEvery", "Segundos entre envíos de posición", 15 },
-  { "allyFresh", "Segundos que se muestra la posición de un jugador", 60 },
-  { "sightFresh", "Segundos que se muestra un avistamiento", 120 },
-  { s = "Rangos (puntos de mundo abierto)" },
-  { "rank2", "Explorador", 20 }, { "rank3", "Rastreador", 60 }, { "rank4", "Cazador I", 120 },
-  { "rank5", "Cazador II", 200 }, { "rank6", "Cazador III", 300 }, { "rank7", "Depredador", 450 },
-  { "rank8", "Verdugo", 650 }, { "rank9", "Señor de la guerra", 900 }, { "rank10", "Leyenda", 1200 },
-  { s = "Otros" },
-  { "revengeHours", "Horas para que cuente una venganza", 24 },
-  { "kosAlertEvery", "Segundos entre avisos del mismo jugador de tu lista", 120 },
-  { "announceMax", "Máximo de anuncios en el chat por minuto", 3 },
+  { s = T("Puntos") },
+  { "world", T("Puntos base en mundo abierto"), 20 },
+  { "duel", T("Puntos base en duelo"), 10 },
+  { "step", T("Factor por nivel de diferencia (0,1 = 10 %)"), 0.1 },
+  { "max", T("Multiplicador máximo por nivel"), 3 },
+  { "floor", T("Multiplicador mínimo (y mínimo garantizado)"), 0.1 },
+  { "rep", T("Mundo: penalización por repetir víctima en 24 h (0,1 = 10 %)"), 0.1 },
+  { "unvPct", T("Mundo: puntos al matar a alguien sin el addon (1 = igual que con addon)"), 1 },
+  { "medalPct", T("Extra por vencer a un medallista de su facción: % para el oro (plata 2/3, bronce 1/3)"), 50 },
+  { "unvDay", T("Mundo: asesinatos sin addon que puntúan al día (0 = sin tope)"), 0 },
+  { "unvVictim", T("Mundo: de ellos, máximo por la misma víctima al día (0 = sin tope)"), 0 },
+  { "auto", T("Horas para aceptar sola una reclamación"), 24 },
+  { s = T("Territorio") },
+  { "terrDays", T("Días que cuentan para el territorio"), 7 },
+  { "presMin", T("Influencia por minuto de presencia"), 0.2 },
+  { "presCap", T("Tope de influencia por presencia (jugador, zona y día)"), 12 },
+  { "ctrlShare", T("Porcentaje para controlar una zona (0,55 = 55 %)"), 0.55 },
+  { "ctrlMin", T("Influencia mínima para que un punto tenga dueño"), 10 },
+  { "ctrlHalfLife", T("Pérdida de influencia: horas hasta que vale la mitad (0 = no se pierde)"), 48 },
+  { "ctrlPerMin", T("Puntos para la facción por cada minuto que controla un punto (0,01 = 0,6 por hora)"), 0.01 },
+  { "rankCtrl", T("Territorio: influencia extra por cada rango por encima de Recluta (0,1 = +10 %)"), 0.1 },
+  { "ctrlNeedEnemy", T("Puntos por control solo con enemigos conectados (1 = sí, 0 = no)"), 1 },
+  { "ctrlPerEnemy", T("Puntos por control: extra por cada enemigo conectado más (0,25 = +25 %)"), 0.25 },
+  { "ctrlEnemyMax", T("Puntos por control: máximo de enemigos conectados que cuentan"), 5 },
+  { "ctrlDiscount", T("Descuento en la tienda por cada punto que controla tu facción (0,02 = 2 %)"), 0.02 },
+  { "ctrlDiscMax", T("Descuento máximo en la tienda (0,3 = 30 %)"), 0.3 },
+  { "pointRadius", T("Radio de los puntos de control (metros)"), 80 },
+  { "bannerMult", T("Multiplicador del estandarte de zona"), 1.5 },
+  { s = T("Monedas") },
+  { "worldRate", T("Monedas por punto de victoria en mundo abierto"), 0.5 },
+  { "duelRate", T("Monedas por punto de duelo"), 0.3 },
+  { "pointBonus", T("Multiplicador de monedas por vencer en un punto de control"), 1.5 },
+  { "killCoins", T("Monedas por asesinato sin confirmar de alguien CON addon (antes del nivel)"), 2 },
+  { "killDayCap", T("Máximo de esos asesinatos sin confirmar que pagan al día"), 20 },
+  { "killVictimCap", T("Máximo por la misma víctima al día"), 3 },
+  { "pointMinPerCoin", T("Minutos en un punto de control por moneda"), 5 },
+  { "pointDayCap", T("Máximo de monedas al día por puntos de control"), 12 },
+  { s = T("Tienda: precios") },
+  { "pShield", T("Escudo"), 40 },
+  { "pTrack", T("Rastreo"), 60 },
+  { "pBoost", T("Potenciador x2"), 80 },
+  { "pBanner", T("Estandarte de zona"), 120 },
+  { "pPoint", T("Punto de control propio"), 200 },
+  { "pTitle", T("Título"), 100 },
+  { "minBounty", T("Recompensa por cabeza mínima"), 10 },
+  { s = T("Tienda: duración (minutos)") },
+  { "dShield", T("Escudo"), 30 },
+  { "dTrack", T("Rastreo"), 3 },
+  { "dBoost", T("Potenciador x2"), 60 },
+  { "dBanner", T("Estandarte de zona"), 120 },
+  { "dPoint", T("Punto de control propio (días)"), 7 },
+  { s = T("Misiones diarias: premio y objetivo") },
+  { "dailyCount", T("Misiones diarias cada día (de 1 a 6)"), 5 },
+  { "rd1", T("Victorias en mundo abierto: premio"), 15 }, { "nd1", T("Victorias en mundo abierto: cuántas"), 1 },
+  { "rd2", T("Matar enemigos: premio"), 15 }, { "nd2", T("Matar enemigos: cuántos"), 3 },
+  { "rd3", T("Ganar duelos: premio"), 10 }, { "nd3", T("Ganar duelos: cuántos"), 1 },
+  { "rd4", T("Minutos en puntos de control: premio"), 15 }, { "nd4", T("Minutos en puntos de control: cuántos"), 10 },
+  { "rd5", T("Vencer a alguien de tu nivel o más: premio"), 20 }, { "nd5", T("Vencer a alguien de tu nivel o más: cuántos"), 1 },
+  { "rd7", T("Venganzas: premio"), 20 }, { "nd7", T("Venganzas: cuántas"), 1 },
+  { s = T("Misiones de progreso (al completarlas, la siguiente pide más y paga más)") },
+  { "cn1", T("Cazador incansable: enemigos a matar en el nivel 1"), 5 }, { "cr1", T("Cazador incansable: premio del nivel 1"), 30 },
+  { "cn2", T("Guardián del territorio: minutos en puntos en el nivel 1"), 30 }, { "cr2", T("Guardián del territorio: premio del nivel 1"), 30 },
+  { "cn3", T("Azote del enemigo: victorias en mundo abierto en el nivel 1"), 3 }, { "cr3", T("Azote del enemigo: premio del nivel 1"), 30 },
+  { "chainGrow", T("Misiones de progreso: lo que pide cada nivel más que el anterior (1,5 = +50 %)"), 1.5 },
+  { "chainRewardGrow", T("Misiones de progreso: premio de cada nivel más que el anterior (1,3 = +30 %)"), 1.3 },
+  { s = T("Logros") },
+  { "achCoins", T("Monedas por logro: el nivel N paga N veces esto (0 = sin premio)"), 10 },
+  { s = T("Mapa y radar") },
+  { "posAll", T("Compartir posiciones también con el enemigo (1 = sí, 0 = no)"), 0 },
+  { "posForce", T("Obligar a compartir la posición exacta (1 = sí, 0 = cada uno elige)"), 1 },
+  { "posEnemyRank", T("Enemigos en el mapa: 1 = solo los de rango inferior al tuyo, 0 = todos"), 1 },
+  { "rankPower", T("Escudo y rastreo: duración extra por cada rango por encima de Recluta (0,1 = +10 %)"), 0.1 },
+  { "bountyShare", T("Recompensa por cabeza: parte de los puntos del asesinato para quien la puso (0,5 = mitad)"), 0.5 },
+  { "posEvery", T("Segundos entre envíos de posición"), 15 },
+  { "allyFresh", T("Segundos que se muestra la posición de un jugador"), 60 },
+  { "sightFresh", T("Segundos que se muestra un avistamiento"), 120 },
+  { s = T("Rangos (puntos de mundo abierto)") },
+  { "rank2", T("Explorador"), 20 }, { "rank3", T("Rastreador"), 60 }, { "rank4", T("Cazador I"), 120 },
+  { "rank5", T("Cazador II"), 200 }, { "rank6", T("Cazador III"), 300 }, { "rank7", T("Depredador"), 450 },
+  { "rank8", T("Verdugo"), 650 }, { "rank9", T("Señor de la guerra"), 900 }, { "rank10", T("Leyenda"), 1200 },
+  { s = T("Otros") },
+  { "revengeHours", T("Horas para que cuente una venganza"), 24 },
+  { "kosAlertEvery", T("Segundos entre avisos del mismo jugador de tu lista"), 120 },
+  { "announceMax", T("Máximo de anuncios en el chat por minuto"), 3 },
 }
 ns.CFG_DEFAULT = {}
 for _, d in ipairs(ns.CFG) do if d[1] then ns.CFG_DEFAULT[d[1]] = d[3] end end
@@ -673,3 +687,4 @@ function ns.decodeCfg(s, into)
   end
   return into
 end
+end) -- ns.defer

@@ -1,3 +1,21 @@
+## 1.0.2
+
+**English**
+
+- English by default and Spanish as second option: Options › Language / Idioma (applies on reload). Commands also work in English (/kpvp shop, territory, claim, layer...).
+- Public community: one for PvP realms and one for PvE realms, open to everyone with KODE PvP, from any server. Join with one click from Community. No owner and default rules. If you join a private one, you leave the public one.
+- Lists: click a column title to sort (click again to reverse; a third click restores the original order).
+- Enemies: the zone of enemies killed without the addon shows where their killer was.
+- Fixed: when leaving a community, the others never got the leave notice.
+
+**Español**
+
+- Inglés por defecto y castellano como segunda opción: Opciones › Language / Idioma (se aplica al recargar). Los comandos también funcionan en inglés (/kpvp shop, territory, claim, layer...).
+- Comunidad pública: una para los reinos PvP y otra para los PvE, abierta a todos los que tienen KODE PvP, de cualquier servidor. Entra con un clic desde Comunidad. Sin dueño y con las reglas por defecto. Si te unes a una privada, sales de la pública.
+- Listas: clic en el título de una columna para ordenar (otro clic, al revés; el tercero vuelve al orden original).
+- Enemigos: la zona de los enemigos matados sin addon sale donde estaba quien lo mató.
+- Arreglado: al salir de una comunidad, a los demás no les llegaba el aviso de salida.
+
 ## 1.0.1
 
 **English**

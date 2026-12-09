@@ -1,10 +1,12 @@
 -- KODE PvP - Ventana de la tienda: articulos, misiones, recompensas y movimientos
 local ADDON, ns = ...
+local T = ns.T
+ns.defer(function() -- (1.0.2) se ejecuta en ADDON_LOADED (Boot.lua)
 local S = {}
 ns.Shop = S
 
 local win, list, cur = nil, nil, "items"
-local TABS = { { "items", "Tienda" }, { "missions", "Misiones" }, { "bounties", "Recompensas" }, { "log", "Movimientos" } }
+local TABS = { { "items", T("Tienda") }, { "missions", T("Misiones") }, { "bounties", T("Recompensas") }, { "log", T("Movimientos") } }
 local TITLE = {}
 for _, t in ipairs(TABS) do TITLE[t[1]] = t[2] end
 
@@ -16,29 +18,29 @@ local function popupText(self)
 end
 
 local function done(ok, msg)
-  if ok then ns.out("Compra realizada. Se aplicará en cuanto se registre (unos segundos).")
-  else ns.out("|cffff4040" .. (msg or "No se ha podido comprar.") .. "|r") end
+  if ok then ns.out(T("Compra realizada. Se aplicará en cuanto se registre (unos segundos)."))
+  else ns.out("|cffff4040" .. (msg or T("No se ha podido comprar.")) .. "|r") end
 end
 
 StaticPopupDialogs["KODEPVP_BUY"] = {
-  text = "¿Comprar %s por %s monedas?",
-  button1 = "Comprar", button2 = "Cancelar",
+  text = T("¿Comprar %s por %s monedas?"),
+  button1 = T("Comprar"), button2 = T("Cancelar"),
   OnAccept = function(self, data) done(E().buy(data.item, data.target, data.value, data.note)) end,
   timeout = 0, whileDead = true, hideOnEscape = true,
 }
 StaticPopupDialogs["KODEPVP_BUY_NAME"] = {
-  text = "Nombre del punto de control (200 monedas):",
-  button1 = "Crear", button2 = "Cancelar", hasEditBox = true, maxLetters = 30,
+  text = T("Nombre del punto de control (200 monedas):"),
+  button1 = T("Crear"), button2 = T("Cancelar"), hasEditBox = true, maxLetters = 30,
   OnAccept = function(self)
     local name = popupText(self):gsub("/", " ")
-    if name == "" then name = (ns.me.name or "?") .. "'s punto" end
+    if name == "" then name = (ns.me.name or "?") .. T("'s punto") end
     done(E().buy("point", nil, nil, name))
   end,
   timeout = 0, whileDead = true, hideOnEscape = true,
 }
 StaticPopupDialogs["KODEPVP_BUY_AMOUNT"] = {
-  text = "¿Cuántas monedas pones por la cabeza de %s? (mínimo 10)\n\nLas cobra quien lo venza primero en mundo abierto, con cualquiera de sus personajes.",
-  button1 = "Poner", button2 = "Cancelar", hasEditBox = true, maxLetters = 6,
+  text = T("¿Cuántas monedas pones por la cabeza de %s? (mínimo 10)\n\nLas cobra quien lo venza primero en mundo abierto, con cualquiera de sus personajes."),
+  button1 = T("Poner"), button2 = T("Cancelar"), hasEditBox = true, maxLetters = 6,
   OnAccept = function(self, data) done(E().buy("bounty", data, popupText(self))) end,
   timeout = 0, whileDead = true, hideOnEscape = true,
 }
@@ -57,12 +59,12 @@ local function openPicker(title, rows, cb, help)
     picker.help:SetJustifyH("LEFT")
     pickerList = UI.CreateList(picker, 400, 240)
     pickerList.header:SetPoint("TOPLEFT", 22, -112)
-    picker.ok = UI.makeButton(picker, "Aceptar", 120)
+    picker.ok = UI.makeButton(picker, T("Aceptar"), 120)
     picker.ok:SetPoint("BOTTOMRIGHT", picker, "BOTTOM", -4, 18)
     picker.ok:SetScript("OnClick", function()
       if pickerSel then picker:Hide(); pickerCb(pickerSel) end
     end)
-    local cancel = UI.makeButton(picker, "Cancelar", 120)
+    local cancel = UI.makeButton(picker, T("Cancelar"), 120)
     cancel:SetPoint("BOTTOMLEFT", picker, "BOTTOM", 4, 18)
     cancel:SetScript("OnClick", function() picker:Hide() end)
   end
@@ -71,7 +73,7 @@ local function openPicker(title, rows, cb, help)
   pickerSel, pickerCb = nil, cb
   local function refresh()
     local data = {}
-    if #rows == 0 then data[1] = { wide = true, cols = { "No hay nadie disponible todavía." } } end
+    if #rows == 0 then data[1] = { wide = true, cols = { T("No hay nadie disponible todavía.") } } end
     for _, r in ipairs(rows) do
       data[#data + 1] = { cols = r.cols, selected = pickerSel == r.value, onClick = function() pickerSel = r.value; refresh() end }
     end
@@ -89,7 +91,7 @@ local function enemyRows()
   local function add(tag, char, fac, lvl)
     if seen[tag] or tag == ns.me.tag or not fac or fac == ns.me.fac then return end
     seen[tag] = true
-    rows[#rows + 1] = { value = tag, cols = { ns.short(tag) .. "  |cffaaaaaa" .. (char or "") .. "|r", fac == "Horde" and "Horda" or "Alianza", ns.S(lvl) } }
+    rows[#rows + 1] = { value = tag, cols = { ns.short(tag) .. T("  |cffaaaaaa") .. (char or "") .. "|r", fac == "Horde" and T("Horda") or T("Alianza"), ns.S(lvl) } }
   end
   for tag, p in pairs(ns.db.players) do add(tag, p.char, p.fac, p.lvl) end
   for _, s in ipairs(res and res.ranking or {}) do add(s.tag, s.char, s.fac) end
@@ -106,23 +108,23 @@ local function buyItem(it)
   elseif it.id == "title" then
     local rows = {}
     for _, t in ipairs(E().TITLES) do rows[#rows + 1] = { value = t, cols = { t, "", "" } } end
-    openPicker("Elige un título (100 monedas)", rows, function(t)
-      StaticPopup_Show("KODEPVP_BUY", "el título \"" .. t .. "\"", tostring(E().price("title")), { item = "title", value = t })
+    openPicker(T("Elige un título (100 monedas)"), rows, function(t)
+      StaticPopup_Show("KODEPVP_BUY", T("el título \"") .. t .. "\"", tostring(E().price("title")), { item = "title", value = t })
     end)
   elseif it.id == "track" then
-    openPicker("¿A quién quieres rastrear? (60 monedas)", enemyRows(), function(tag)
-      StaticPopup_Show("KODEPVP_BUY", "un rastreo sobre " .. ns.short(tag), tostring(E().price("track")), { item = "track", target = tag })
-    end, "Elige a un jugador de la otra facción que tenga KODE PvP. " .. (E().ITEM.track.desc or "") ..
-      "\nEl rastreo es sobre el jugador: sigue al personaje con el que esté jugando.")
+    openPicker(T("¿A quién quieres rastrear? (60 monedas)"), enemyRows(), function(tag)
+      StaticPopup_Show("KODEPVP_BUY", T("un rastreo sobre ") .. ns.short(tag), tostring(E().price("track")), { item = "track", target = tag })
+    end, T("Elige a un jugador de la otra facción que tenga KODE PvP. ") .. (E().ITEM.track.desc or "") ..
+      T("\nEl rastreo es sobre el jugador: sigue al personaje con el que esté jugando."))
   elseif it.id == "bounty" then
-    openPicker("¿Por la cabeza de quién?", enemyRows(), function(tag)
+    openPicker(T("¿Por la cabeza de quién?"), enemyRows(), function(tag)
       StaticPopup_Show("KODEPVP_BUY_AMOUNT", ns.short(tag), nil, tag)
-    end, "1. Elige al jugador (solo salen los de la otra facción con KODE PvP).\n" ..
-      "2. Después escribe cuántas monedas pones (mínimo " .. E().MIN_BOUNTY .. ").\n" ..
-      "La recompensa es por el jugador, no por un personaje: vale cualquiera de sus personajes. " ..
-      "La cobra el primero que lo venza en mundo abierto (victoria confirmada); si lo vencéis en grupo, se reparte. " ..
-      "Tú te llevas " .. math.floor((ns.cfg("bountyShare") or 0.5) * 100 + 0.5) .. " % de los puntos de ese asesinato. " ..
-      "Las monedas se descuentan al ponerla.")
+    end, T("1. Elige al jugador (solo salen los de la otra facción con KODE PvP).\n") ..
+      T("2. Después escribe cuántas monedas pones (mínimo ") .. E().MIN_BOUNTY .. T(").\n") ..
+      T("La recompensa es por el jugador, no por un personaje: vale cualquiera de sus personajes. ") ..
+      T("La cobra el primero que lo venza en mundo abierto (victoria confirmada); si lo vencéis en grupo, se reparte. ") ..
+      T("Tú te llevas ") .. math.floor((ns.cfg("bountyShare") or 0.5) * 100 + 0.5) .. T(" % de los puntos de ese asesinato. ") ..
+      T("Las monedas se descuentan al ponerla."))
   else
     StaticPopup_Show("KODEPVP_BUY", it.name, tostring(E().price(it.id)), { item = it.id })
   end
@@ -132,10 +134,10 @@ end
 -- Contenido
 ---------------------------------------------------------------------------
 local LAYOUTS = {
-  items = { { "Artículo", 170 }, { "Descripción", 400 }, { "Precio", 70 }, { "", 90 } },
-  missions = { { "Misión", 390 }, { "Progreso", 130 }, { "Premio", 80 }, { "Estado", 140 } },
-  bounties = { { "Objetivo", 170 }, { "Monedas", 90 }, { "Puesta por", 150 }, { "Estado", 320 } },
-  log = { { "Fecha", 100 }, { "Monedas", 90 }, { "Motivo", 540 } },
+  items = { { T("Artículo"), 170 }, { T("Descripción"), 400 }, { T("Precio"), 70 }, { "", 90 } },
+  missions = { { T("Misión"), 390 }, { T("Progreso"), 130 }, { T("Premio"), 80 }, { T("Estado"), 140 } },
+  bounties = { { T("Objetivo"), 170 }, { T("Monedas"), 90 }, { T("Puesta por"), 150 }, { T("Estado"), 320 } },
+  log = { { T("Fecha"), 100 }, { T("Monedas"), 90 }, { T("Motivo"), 540 } },
 }
 
 ---------------------------------------------------------------------------
@@ -184,7 +186,7 @@ local function makeCard(parent, i)
   c.desc:SetHeight(48)
   c.desc:SetJustifyV("TOP")
   c.desc:SetTextColor(0.8, 0.8, 0.8)
-  c.buy = ns.UI.makeButton(c, "Comprar", 120, 22)
+  c.buy = ns.UI.makeButton(c, T("Comprar"), 120, 22)
   c.buy:SetPoint("BOTTOM", 0, 8)
   c:EnableMouse(true)
   c:SetScript("OnEnter", function(self)
@@ -215,9 +217,9 @@ local function refreshGrid(bal)
     local pr = E().price(it.id)
     local can = it.amount or bal >= pr
     if it.amount then
-      c.price:SetText(ns.coin() .. " a elegir")
+      c.price:SetText(ns.coin() .. T(" a elegir"))
     elseif pr < it.cost then
-      c.price:SetText(ns.coin() .. " |cff40ff40" .. pr .. "|r  |cff888888(" .. it.cost .. ")|r")
+      c.price:SetText(ns.coin() .. T(" |cff40ff40") .. pr .. "|r  |cff888888(" .. it.cost .. T(")|r"))
     else
       c.price:SetText(ns.coin() .. " " .. (can and "|cffffd100" or "|cffff6060") .. pr .. "|r")
     end
@@ -230,7 +232,7 @@ end
 
 local function fmtLeft(to)
   local m = math.max(0, math.ceil((to - ns.now()) / 60))
-  return m .. " min"
+  return m .. T(" min")
 end
 
 function S.refresh()
@@ -240,15 +242,15 @@ function S.refresh()
   local eco, me, UI = res.eco, ns.me.tag, ns.UI
   local bal = eco.balance[me] or 0
   local act = {}
-  if eco.active.shield[me] then act[#act + 1] = "|cff40c0ffEscudo: " .. fmtLeft(eco.active.shield[me]) .. "|r" end
-  if eco.active.boost[me] then act[#act + 1] = "|cff40ff40Potenciador x2: " .. fmtLeft(eco.active.boost[me]) .. "|r" end
+  if eco.active.shield[me] then act[#act + 1] = T("|cff40c0ffEscudo: ") .. fmtLeft(eco.active.shield[me]) .. "|r" end
+  if eco.active.boost[me] then act[#act + 1] = T("|cff40ff40Potenciador x2: ") .. fmtLeft(eco.active.boost[me]) .. "|r" end
   for _, t in ipairs(eco.active.track) do
-    if t.buyer == me then act[#act + 1] = "|cffb070ffRastreando a " .. ns.short(t.target) .. ": " .. fmtLeft(t.to) .. (t.blocked and " (bloqueado por escudo)" or "") .. "|r" end
-    if t.target == me then act[#act + 1] = "|cffff4040Te rastrea " .. ns.short(t.buyer) .. "|r" end
+    if t.buyer == me then act[#act + 1] = T("|cffb070ffRastreando a ") .. ns.short(t.target) .. ": " .. fmtLeft(t.to) .. (t.blocked and T(" (bloqueado por escudo)") or "") .. "|r" end
+    if t.target == me then act[#act + 1] = T("|cffff4040Te rastrea ") .. ns.short(t.buyer) .. "|r" end
   end
   local disc, nctrl = E().myDiscount()
-  if disc > 0 then act[#act + 1] = "|cff40ff40Descuento " .. math.floor(disc * 100 + 0.5) .. " % (" .. nctrl .. " puntos de control)|r" end
-  win.balance:SetText(ns.coin() .. " Tus monedas: |cffffd100" .. bal .. "|r" .. (#act > 0 and ("     " .. table.concat(act, "   ")) or ""))
+  if disc > 0 then act[#act + 1] = T("|cff40ff40Descuento ") .. math.floor(disc * 100 + 0.5) .. " % (" .. nctrl .. T(" puntos de control)|r") end
+  win.balance:SetText(ns.coin() .. T(" Tus monedas: |cffffd100") .. bal .. "|r" .. (#act > 0 and ("     " .. table.concat(act, "   ")) or ""))
 
   local data = {}
   local grid = cur == "items"
@@ -259,43 +261,43 @@ function S.refresh()
     refreshGrid(bal)
     return
   elseif cur == "missions" then
-    data[#data + 1] = { wide = true, section = true, cols = { "|cffffd100Misiones de hoy|r  |cffaaaaaa(cambian cada día)|r" } }
+    data[#data + 1] = { wide = true, section = true, cols = { T("|cffffd100Misiones de hoy|r  |cffaaaaaa(cambian cada día)|r") } }
     local prog = eco.progress[me] or {}
     for _, m in ipairs(eco.daily) do
       local doneTs = eco.dailyDone[me .. "|" .. eco.today .. "|" .. m.id]
       local p = math.min(m.need, math.floor(prog[m.metric] or 0))
       data[#data + 1] = { cols = { m.text, ns.texBar({ { p / m.need, 255, 200, 40 }, { 1 - p / m.need, 70, 70, 70 } }, 50, 8) .. " " .. p .. " / " .. m.need, ns.coin() .. " " .. m.reward,
-        doneTs and "|cff40ff40Completada|r" or "En curso" } }
+        doneTs and T("|cff40ff40Completada|r") or T("En curso") } }
     end
-    data[#data + 1] = { wide = true, section = true, cols = { "|cffffd100Misiones de progreso|r  |cffaaaaaa(no caducan: al completar una, llega la siguiente, más difícil y con más premio)|r" } }
+    data[#data + 1] = { wide = true, section = true, cols = { T("|cffffd100Misiones de progreso|r  |cffaaaaaa(no caducan: al completar una, llega la siguiente, más difícil y con más premio)|r") } }
     local chs = eco.chains and eco.chains[me] or {}
     for _, ch in ipairs(E().CHAINS) do
       local s = chs[ch.id] or { tier = 1, acc = 0 }
       local need = E().chainNeed(ch, s.tier)
       local p = math.min(need, math.floor(s.acc))
       data[#data + 1] = {
-        cols = { ch.name .. " |cffffd100(nivel " .. s.tier .. ")|r: |cffcccccc" .. string.format(ch.verb, need) .. "|r",
+        cols = { ch.name .. T(" |cffffd100(nivel ") .. s.tier .. T(")|r: |cffcccccc") .. string.format(ch.verb, need) .. "|r",
           ns.texBar({ { p / need, 255, 200, 40 }, { 1 - p / need, 70, 70, 70 } }, 50, 8) .. " " .. p .. " / " .. need,
-          ns.coin() .. " " .. E().chainReward(ch, s.tier), s.tier > 1 and ("|cff40ff40" .. (s.tier - 1) .. " completada(s)|r") or "En curso" },
-        tooltip = { ch.name, "Nivel " .. s.tier .. ": " .. string.format(ch.verb, need) .. " (llevas " .. p .. ").",
-          "Siguiente nivel: " .. string.format(ch.verb, E().chainNeed(ch, s.tier + 1)) .. " · " .. E().chainReward(ch, s.tier + 1) .. " monedas." },
+          ns.coin() .. " " .. E().chainReward(ch, s.tier), s.tier > 1 and ("|cff40ff40" .. (s.tier - 1) .. T(" completada(s)|r")) or T("En curso") },
+        tooltip = { ch.name, T("Nivel ") .. s.tier .. ": " .. string.format(ch.verb, need) .. T(" (llevas ") .. p .. ").",
+          T("Siguiente nivel: ") .. string.format(ch.verb, E().chainNeed(ch, s.tier + 1)) .. " · " .. E().chainReward(ch, s.tier + 1) .. T(" monedas.") },
       }
     end
-    data[#data + 1] = { wide = true, section = true, cols = { "|cffffd100Misiones especiales|r" } }
+    data[#data + 1] = { wide = true, section = true, cols = { T("|cffffd100Misiones especiales|r") } }
     local any = false
     for id, m in pairs(eco.missions) do
       any = true
-      local desc = m.type == "kill" and ("Vence en mundo abierto a " .. ns.short(m.victim))
-        or ("Consigue " .. (m.need or 1) .. " victorias en " .. ns.zoneName(m.zone))
+      local desc = m.type == "kill" and (T("Vence en mundo abierto a ") .. ns.short(m.victim))
+        or (T("Consigue ") .. (m.need or 1) .. T(" victorias en ") .. ns.zoneName(m.zone))
       local doneTs = eco.missionDone[id] and eco.missionDone[id][me]
       local expired = ns.now() > m.expires
       data[#data + 1] = {
-        cols = { m.title .. ": |cffcccccc" .. desc .. "|r", "", ns.coin() .. " " .. m.reward,
-          doneTs and "|cff40ff40Completada|r" or (expired and "|cff999999Terminada|r" or ("Hasta el " .. UI.fmtDate(m.expires))) },
-        tooltip = { m.title, desc, "Cada jugador puede completarla una vez." },
+        cols = { m.title .. T(": |cffcccccc") .. desc .. "|r", "", ns.coin() .. " " .. m.reward,
+          doneTs and T("|cff40ff40Completada|r") or (expired and T("|cff999999Terminada|r") or (T("Hasta el ") .. UI.fmtDate(m.expires))) },
+        tooltip = { m.title, desc, T("Cada jugador puede completarla una vez.") },
       }
     end
-    if not any then data[#data + 1] = { wide = true, cols = { "No hay misiones especiales ahora mismo." } } end
+    if not any then data[#data + 1] = { wide = true, cols = { T("No hay misiones especiales ahora mismo.") } } end
   elseif cur == "bounties" then
     local any = false
     for i = #eco.bounties, 1, -1 do
@@ -305,16 +307,16 @@ function S.refresh()
       if b.claimed then
         local names = {}
         for _, w in ipairs(b.winners or {}) do names[#names + 1] = ns.short(w) end
-        st = "|cff999999Cobrada por " .. table.concat(names, ", ") .. " el " .. UI.fmtDate(b.claimed) .. "|r"
+        st = T("|cff999999Cobrada por ") .. table.concat(names, ", ") .. T(" el ") .. UI.fmtDate(b.claimed) .. "|r"
       else
-        st = "|cff40ff40Activa|r: vence a " .. ns.short(b.target) .. " en mundo abierto para cobrarla"
+        st = T("|cff40ff40Activa|r: vence a ") .. ns.short(b.target) .. T(" en mundo abierto para cobrarla")
       end
       data[#data + 1] = { cols = { ns.short(b.target), ns.coin() .. " " .. b.amount, ns.short(b.buyer), st } }
     end
-    if not any then data[#data + 1] = { wide = true, cols = { "No hay recompensas. Pon una desde la Tienda." } } end
+    if not any then data[#data + 1] = { wide = true, cols = { T("No hay recompensas. Pon una desde la Tienda.") } } end
   elseif cur == "log" then
     local l = eco.log[me] or {}
-    if #l == 0 then data[#data + 1] = { wide = true, cols = { "Todavía no has ganado monedas. Vence enemigos, completa misiones o pasa tiempo en puntos de control." } } end
+    if #l == 0 then data[#data + 1] = { wide = true, cols = { T("Todavía no has ganado monedas. Vence enemigos, completa misiones o pasa tiempo en puntos de control.") } } end
     for i = 1, math.min(#l, 300) do
       local e = l[i]
       data[#data + 1] = { cols = { UI.fmtDate(e.ts), ns.coin() .. " " .. (e.delta > 0 and ("|cff40ff40+" .. e.delta .. "|r") or ("|cffff6060" .. e.delta .. "|r")), e.reason } }
@@ -326,7 +328,7 @@ end
 function S.setTab(t)
   if not LAYOUTS[t] then return end
   cur = t
-  if win and win.title then win.title:SetText("KODE PvP · " .. TITLE[t]) end
+  if win and win.title then win.title:SetText(T("KODE PvP · ") .. TITLE[t]) end
   S.refresh()
 end
 
@@ -336,7 +338,7 @@ function S.open(t)
   if not ns.ready or not LAYOUTS[t] then return end
   local UI = ns.UI
   if not win then
-    win = UI.makeWindow("KodePvPShopFrame", 800, 520, "KODE PvP · Tienda", "DIALOG")
+    win = UI.makeWindow("KodePvPShopFrame", 800, 520, T("KODE PvP · Tienda"), "DIALOG")
     win.balance = win:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     win.balance:SetPoint("TOPLEFT", 24, -46)
     list = UI.CreateList(win, 750, 378)
@@ -347,7 +349,7 @@ function S.open(t)
     win.cards = {}
     local note = win:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     note:SetPoint("BOTTOM", 0, 18)
-    note:SetText("Las monedas solo sirven dentro de KODE PvP. Nunca se compran ni se venden con dinero real ni con oro.")
+    note:SetText(T("Las monedas solo sirven dentro de KODE PvP. Nunca se compran ni se venden con dinero real ni con oro."))
     win:SetScript("OnShow", S.refresh)
   end
   if win:IsShown() and cur == t then win:Hide(); return end
@@ -367,3 +369,4 @@ S._buyItem = function(id) for _, it in ipairs(E().ITEMS) do if it.id == id then 
 
 ns.listen("RESULTS", S.refresh)
 ns.listen("THEME", S.refresh)
+end) -- ns.defer

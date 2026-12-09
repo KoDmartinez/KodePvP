@@ -1,11 +1,13 @@
 -- KODE PvP - Interfaz
 local ADDON, ns = ...
+local T = ns.T
+ns.defer(function() -- (1.0.2) se ejecuta en ADDON_LOADED (Boot.lua)
 local UI = {}
 ns.UI = UI
 
 local ROW_H = 18
-local FACTION = { Alliance = "|cff4a8cffAlianza|r", Horde = "|cffff4a4aHorda|r" }
-local KIND = { duel = "Duelo", world = "Mundo" }
+local FACTION = { Alliance = T("|cff4a8cffAlianza|r"), Horde = T("|cffff4a4aHorda|r") }
+local KIND = { duel = T("Duelo"), world = T("Mundo") }
 local STATUS_COLOR = { ok = "|cff40ff40", pending = "|cffffd100", disputed = "|cffff6060", void = "|cff888888" }
 UI.KIND, UI.STATUS_COLOR = KIND, STATUS_COLOR
 
@@ -23,10 +25,10 @@ end
 local function agoShort(ts)
   if not ts then return "-" end
   local d = ns.now() - ts
-  if d < 120 then return "ahora" end
-  if d < 3600 then return math.floor(d / 60) .. " min" end
-  if d < 86400 then return math.floor(d / 3600) .. " h" end
-  return math.floor(d / 86400) .. " d"
+  if d < 120 then return T("ahora") end
+  if d < 3600 then return math.floor(d / 60) .. T(" min") end
+  if d < 86400 then return math.floor(d / 3600) .. T(" h") end
+  return math.floor(d / 86400) .. T(" d")
 end
 local ONLINE_DOT = "|TInterface\\COMMON\\Indicator-Green:12:12|t"
 
@@ -35,18 +37,18 @@ local function className(class)
 end
 
 local function ago(ts)
-  if not ts then return "nunca" end
+  if not ts then return T("nunca") end
   local d = ns.now() - ts
-  if d < 120 then return "ahora" end
-  if d < 3600 then return "hace " .. math.floor(d / 60) .. " min" end
-  if d < 86400 then return "hace " .. math.floor(d / 3600) .. " h" end
-  return "hace " .. math.floor(d / 86400) .. " d"
+  if d < 120 then return T("ahora") end
+  if d < 3600 then return string.format(T("hace %d min"), math.floor(d / 60)) end
+  if d < 86400 then return string.format(T("hace %d h"), math.floor(d / 3600)) end
+  return string.format(T("hace %d d"), math.floor(d / 86400))
 end
 
 local function fmtDate(ts) return date("%d/%m %H:%M", ts) end
 
 local function playerLabel(tag)
-  if tag == ns.me.tag then return ns.short(tag) .. " (tú)" end
+  if tag == ns.me.tag then return ns.short(tag) .. T(" (tú)") end
   return ns.short(tag)
 end
 
@@ -68,7 +70,7 @@ local function makeWindow(name, w, h, title, strata)
   f.title:SetPoint("TOP", 0, -16)
   f.title:SetText(title)
   ns.Theme.registerWindow(f)
-  local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
+  local close = CreateFrame("Button", nil, f, T("UIPanelCloseButton"))
   close:SetPoint("TOPRIGHT", -6, -6)
   f:Hide()
   tinsert(UISpecialFrames, name)
@@ -89,6 +91,40 @@ end
 ---------------------------------------------------------------------------
 -- Lista con columnas y desplazamiento
 ---------------------------------------------------------------------------
+-- (1.0.2) Ordenar listas por columna: valor de orden de una celda.
+-- Numeros (y tiempos: mas reciente = mayor) o texto sin codigos de color. nil = vacio (siempre al final).
+local TIME_UNIT = { min = 60, h = 3600, d = 86400, s = 1 }
+local function cellSortValue(d, c)
+  if d.sort and d.sort[c] ~= nil then return d.sort[c] end
+  local s = tostring(d.cols and d.cols[c] or "")
+  s = s:gsub("|T.-|t", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+  s = s:gsub("^%s+", ""):gsub("%s+$", "")
+  if s == "" or s == "-" or s == "nunca" or s == "never" then return nil end
+  if s == "ahora" or s == "now" then return 0 end
+  local n, u = s:match("^hace (%d+) (%a+)$")
+  if not n then n, u = s:match("^(%d+) (%a+) ago$") end
+  if not n then n, u = s:match("^(%d+) (%a+)$") end
+  if n and TIME_UNIT[u] then return -(tonumber(n) * TIME_UNIT[u]) end
+  local dd, mm, hh, mi = s:match("^(%d+)/(%d+) (%d+):(%d+)")
+  if dd then return ((tonumber(mm) * 31 + tonumber(dd)) * 24 + tonumber(hh)) * 60 + tonumber(mi) end
+  local num = s:gsub("^#", ""):match("^%-?%d+[%.,]?%d*")
+  if num then return tonumber((num:gsub(",", "."))) end
+  return s:lower()
+end
+local function sortLess(a, b, desc)
+  -- vacios al final; numeros antes que textos
+  if a.v == nil or b.v == nil then
+    if a.v == nil and b.v == nil then return a.i < b.i end
+    return b.v == nil
+  end
+  local ta, tb = type(a.v), type(b.v)
+  if ta ~= tb then return ta == "number" end
+  if a.v == b.v then return a.i < b.i end
+  if desc then return a.v > b.v end
+  return a.v < b.v
+end
+UI._cellSortValue = cellSortValue
+
 local function CreateList(parent, w, h, opts)
   opts = opts or {}
   local RH = opts.rowH or ROW_H
@@ -97,7 +133,7 @@ local function CreateList(parent, w, h, opts)
   list.header = CreateFrame("Frame", nil, parent)
   list.header:SetSize(w, RH)
   list.header.cols = {}
-  list.sf = CreateFrame("ScrollFrame", nil, parent, "UIPanelScrollFrameTemplate")
+  list.sf = CreateFrame("ScrollFrame", nil, parent, T("UIPanelScrollFrameTemplate"))
   list.sf:SetSize(w, h)
   list.sf:SetPoint("TOPLEFT", list.header, "BOTTOMLEFT", 0, -2)
   list.content = CreateFrame("Frame", nil, list.sf)
@@ -149,12 +185,80 @@ local function CreateList(parent, w, h, opts)
     return row
   end
 
+  list.sortState = {} -- (1.0.2) por juego de columnas: { col, desc }
   function list:SetData(layout, data)
+    self._layout, self._data = layout, data
     layoutCols(self.header, self.header.cols, layout, FONT_HEAD)
     local hc = ns.Theme.rows().header
+    local names = {}
+    for c, col in ipairs(layout) do names[c] = col[1] end
+    local skey = table.concat(names, "|")
+    local st = (not opts.noSort) and self.sortState[skey] or nil
+    self.header.btns = self.header.btns or {}
     for c, col in ipairs(layout) do
-      self.header.cols[c]:SetText(col[1])
+      local label = col[1]
+      if st and st.col == c then
+        label = label .. " |TInterface\\Buttons\\" .. (st.desc and T("Arrow-Down-Up") or T("Arrow-Up-Up")) .. T(":12:12:0:-2|t")
+      end
+      self.header.cols[c]:SetText(label)
       self.header.cols[c]:SetTextColor(hc[1], hc[2], hc[3])
+      -- titulo clicable: 1.er clic ordena (numeros de mayor a menor, textos A-Z), 2.o al reves, 3.o orden original
+      local b = self.header.btns[c]
+      if not opts.noSort and col[1] ~= "" then
+        if not b then
+          b = CreateFrame("Button", nil, self.header)
+          self.header.btns[c] = b
+        end
+        local fs = self.header.cols[c]
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", fs, "LEFT", -2, RH / 2)
+        b:SetSize(math.max(20, (fs.GetWidth and fs:GetWidth() or 40) + 4), RH)
+        b:SetScript("OnClick", function()
+          local cur = self.sortState[skey]
+          if not cur or cur.col ~= c then
+            local firstNum = false
+            for _, d in ipairs(self._data or {}) do
+              if not d.wide then
+                local v = cellSortValue(d, c)
+                if v ~= nil then firstNum = type(v) == "number"; break end
+              end
+            end
+            self.sortState[skey] = { col = c, desc = firstNum, first = firstNum }
+          elseif cur.desc == cur.first then
+            cur.desc = not cur.desc
+          else
+            self.sortState[skey] = nil
+          end
+          self:SetData(self._layout, self._data)
+        end)
+        b:SetScript("OnEnter", function(btn)
+          GameTooltip:SetOwner(btn, "ANCHOR_TOP")
+          GameTooltip:SetText(col[1])
+          GameTooltip:AddLine(ns.T and ns.T("Clic: ordenar por esta columna (otro clic, al revés)") or T("Clic: ordenar por esta columna (otro clic, al revés)"), 1, 1, 1, true)
+          GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        b:Show()
+      elseif b then
+        b:Hide()
+      end
+    end
+    for c = #layout + 1, #(self.header.btns) do self.header.btns[c]:Hide() end
+    -- ordenar por bloques (las filas de seccion quedan donde estan)
+    if st and st.col <= #layout then
+      local out, block = {}, {}
+      local function flush()
+        local tmp = {}
+        for i, d in ipairs(block) do tmp[i] = { d = d, i = i, v = cellSortValue(d, st.col) } end
+        table.sort(tmp, function(a, b) return sortLess(a, b, st.desc) end)
+        for _, t in ipairs(tmp) do out[#out + 1] = t.d end
+        block = {}
+      end
+      for _, d in ipairs(data) do
+        if d.wide or d.section or d.noSort then flush(); out[#out + 1] = d else block[#block + 1] = d end
+      end
+      flush()
+      data = out
     end
     for i, d in ipairs(data) do
       local row = getRow(i)
@@ -208,7 +312,7 @@ UI.fmtDate, UI.classColored, UI.ago = fmtDate, classColored, ago
 
 -- Texto de estado de una victoria (incluye temporada anterior)
 function UI.statusText(v)
-  if v.oldSeason and v.status == "ok" then return "|cff888888T. anterior|r" end
+  if v.oldSeason and v.status == "ok" then return T("|cff888888T. anterior|r") end
   return (STATUS_COLOR[v.status] or "") .. (ns.Rules.STATUS[v.status] or v.status) .. "|r"
 end
 
@@ -224,101 +328,101 @@ function UI.infoText(res)
   local ex2 = num(c.world * math.max(c.floor, 1 - c.step * 5))
   local ex3 = num(c.world * math.max(c.floor, 1 - c.rep))
   local L = {
-    H("KODE PvP " .. ns.VERSION) .. "  ·  " .. (res.season and res.season.name or ""),
-    "Registra tus combates PvP: tus estadísticas contra cualquier jugador, tu lista de matar a la vista y un ranking de duelos y mundo abierto con los demás jugadores que tienen el addon.",
+    H(T("KODE PvP ") .. ns.VERSION) .. "  ·  " .. (res.season and res.season.name or ""),
+    T("Registra tus combates PvP: tus estadísticas contra cualquier jugador, tu lista de matar a la vista y un ranking de duelos y mundo abierto con los demás jugadores que tienen el addon."),
     "",
-    H("Requisitos"),
-    "· Solo instalarlo. Te sincronizas solo con los jugadores de tu facción que lo tengan (canal oculto y hermandad) y con tus amigos de Battle.net, también de la otra facción.",
-    "· Los reinos PvP y PvE son comunidades separadas: rankings, territorio, monedas, radar e historial personal van aparte. Solo ves y compites con los de tu tipo de reino. Se detecta solo (nombre del reino o al entrar en una zona en disputa) y se puede elegir en Opciones.",
-    "· Los datos viajan de jugador en jugador: no hace falta que todos estéis conectados a la vez ni ser amigos de todos.",
-    "· Tener el juego abierto: la información se sincroniza cuando coincidís conectados.",
-    "· Tener todos la misma versión. Si alguien tiene una más nueva, te saldrá un aviso para actualizar.",
-    "· Esta comunicación es invisible: no aparece nada en el chat.",
+    H(T("Requisitos")),
+    T("· Solo instalarlo. Te sincronizas solo con los jugadores de tu facción que lo tengan (canal oculto y hermandad) y con tus amigos de Battle.net, también de la otra facción."),
+    T("· Los reinos PvP y PvE son comunidades separadas: rankings, territorio, monedas, radar e historial personal van aparte. Solo ves y compites con los de tu tipo de reino. Se detecta solo (nombre del reino o al entrar en una zona en disputa) y se puede elegir en Opciones."),
+    T("· Los datos viajan de jugador en jugador: no hace falta que todos estéis conectados a la vez ni ser amigos de todos."),
+    T("· Tener el juego abierto: la información se sincroniza cuando coincidís conectados."),
+    T("· Tener todos la misma versión. Si alguien tiene una más nueva, te saldrá un aviso para actualizar."),
+    T("· Esta comunicación es invisible: no aparece nada en el chat."),
     "",
-    H("Duelos"),
-    "· Se registran solos al terminar el duelo. Cuentan cuando el addon del perdedor también lo registra.",
-    "· No se pueden reclamar a mano ni tienen penalización por repetir rival.",
+    H(T("Duelos")),
+    T("· Se registran solos al terminar el duelo. Cuentan cuando el addon del perdedor también lo registra."),
+    T("· No se pueden reclamar a mano ni tienen penalización por repetir rival."),
     "",
-    H("Mundo abierto"),
-    "· Solo cuenta contra jugadores de la otra facción.",
-    "· Se confirma solo cuando el vencido registra su muerte y el vencedor demuestra que estaba allí: lo tenía de objetivo, recibió honor por él, o estaba en combate a menos de 50 m.",
-    "· Si participan varios, la victoria es compartida y los puntos se reparten a partes iguales. Para la facción cuenta como UNA muerte. En el ranking, la muerte (M) es para quien tenía la mejor prueba (objetivo, luego honor, luego cercanía) y los demás suman una asistencia (A).",
-    "· Contra jugadores SIN el addon también cuenta" .. ((ns.cfg("unvPct") or 1) >= 1 and " igual (mismos puntos, victoria y monedas)" or (" el " .. math.floor((ns.cfg("unvPct") or 1) * 100 + 0.5) .. " % de los puntos")) ..
-      ((ns.cfg("unvDay") or 0) > 0 and (", como mucho " .. ns.cfg("unvDay") .. " al día") or ", sin máximo") ..
-      ". Se detecta si lo tenías de objetivo, si te dio honor, si te estaba atacando y muere delante de ti, o si lo mata un compañero de tu grupo con el addon mientras tú también peleas (entonces cuenta para los dos).",
-    "· Si te mata alguien SIN el addon, cuenta como derrota (D) tuya y sale en el Historial, pero no suma puntos a nadie ni a su facción.",
-    "· No cuenta en mazmorras, bandas ni campos de batalla.",
+    H(T("Mundo abierto")),
+    T("· Solo cuenta contra jugadores de la otra facción."),
+    T("· Se confirma solo cuando el vencido registra su muerte y el vencedor demuestra que estaba allí: lo tenía de objetivo, recibió honor por él, o estaba en combate a menos de 50 m."),
+    T("· Si participan varios, la victoria es compartida y los puntos se reparten a partes iguales. Para la facción cuenta como UNA muerte. En el ranking, la muerte (M) es para quien tenía la mejor prueba (objetivo, luego honor, luego cercanía) y los demás suman una asistencia (A)."),
+    T("· Contra jugadores SIN el addon también cuenta") .. ((ns.cfg("unvPct") or 1) >= 1 and T(" igual (mismos puntos, victoria y monedas)") or (T(" el ") .. math.floor((ns.cfg("unvPct") or 1) * 100 + 0.5) .. T(" % de los puntos"))) ..
+      ((ns.cfg("unvDay") or 0) > 0 and (T(", como mucho ") .. ns.cfg("unvDay") .. T(" al día")) or T(", sin máximo")) ..
+      T(". Se detecta si lo tenías de objetivo, si te dio honor, si te estaba atacando y muere delante de ti, o si lo mata un compañero de tu grupo con el addon mientras tú también peleas (entonces cuenta para los dos)."),
+    T("· Si te mata alguien SIN el addon, cuenta como derrota (D) tuya y sale en el Historial, pero no suma puntos a nadie ni a su facción."),
+    T("· No cuenta en mazmorras, bandas ni campos de batalla."),
     "",
-    H("Reclamaciones (solo mundo abierto)"),
-    "· Si el juego no lo detecta, usa \"Reclamar victoria\" en el menú.",
-    "· El vencido puede aceptarla o rechazarla con un motivo desde Reclamaciones (menú de la izquierda).",
-    "· Si no responde en " .. num(c.auto) .. " h desde que le llega, se acepta sola. Si la rechaza, queda en disputa hasta que la acepte o la resuelva el administrador.",
+    H(T("Reclamaciones (solo mundo abierto)")),
+    T("· Si el juego no lo detecta, usa \"Reclamar victoria\" en el menú."),
+    T("· El vencido puede aceptarla o rechazarla con un motivo desde Reclamaciones (menú de la izquierda)."),
+    T("· Si no responde en ") .. num(c.auto) .. T(" h desde que le llega, se acepta sola. Si la rechaza, queda en disputa hasta que la acepte o la resuelva el administrador."),
     "",
-    H("Puntos"),
-    "· Base: " .. num(c.world) .. " en mundo abierto y " .. num(c.duel) .. " en duelo.",
-    "· Nivel: " .. pct(c.step) .. " más por cada nivel que te saque el vencido y " .. pct(c.step) .. " menos por cada nivel que tenga de menos. Multiplicador entre ×" .. num(c.floor) .. " y ×" .. num(c.max) .. ". En grupo se usa el nivel del vencedor más alto.",
-    "· Repetir víctima en mundo abierto: " .. pct(c.rep) .. " menos por cada vez que ya la hayas vencido en las últimas 24 h.",
-    "· Mínimo garantizado: base × " .. num(c.floor) .. " (repartido si hay varios vencedores).",
-    "· Ejemplos en mundo abierto: vencer a alguien 5 niveles por encima = " .. ex1 .. " · 5 niveles por debajo = " .. ex2 .. " · repetir víctima = " .. ex3 .. ".",
-    "· En el Historial, la columna Cálculo resume cada puntuación; pasa el ratón por encima para ver el desglose.",
+    H(T("Puntos")),
+    T("· Base: ") .. num(c.world) .. T(" en mundo abierto y ") .. num(c.duel) .. T(" en duelo."),
+    T("· Nivel: ") .. pct(c.step) .. T(" más por cada nivel que te saque el vencido y ") .. pct(c.step) .. T(" menos por cada nivel que tenga de menos. Multiplicador entre ×") .. num(c.floor) .. T(" y ×") .. num(c.max) .. T(". En grupo se usa el nivel del vencedor más alto."),
+    T("· Repetir víctima en mundo abierto: ") .. pct(c.rep) .. T(" menos por cada vez que ya la hayas vencido en las últimas 24 h."),
+    T("· Mínimo garantizado: base × ") .. num(c.floor) .. T(" (repartido si hay varios vencedores)."),
+    T("· Ejemplos en mundo abierto: vencer a alguien 5 niveles por encima = ") .. ex1 .. T(" · 5 niveles por debajo = ") .. ex2 .. T(" · repetir víctima = ") .. ex3 .. ".",
+    T("· En el Historial, la columna Cálculo resume cada puntuación; pasa el ratón por encima para ver el desglose."),
     "",
-    H("Personal: tus combates contra cualquiera"),
-    "· El addon apunta tus asesinatos y muertes contra cualquier jugador enemigo, tenga o no el addon: rachas, venganzas, némesis y víctima favorita (pestaña Personal).",
-    "· El juego no dice quién te mató: se deduce de los enemigos que te tenían de objetivo o que tenías cerca. En peleas de grupo se guardan todos.",
-    "· Estas estadísticas no cuentan en el ranking. Si lo permites (Opciones), los demás las ven como \"declaradas\".",
+    H(T("Personal: tus combates contra cualquiera")),
+    T("· El addon apunta tus asesinatos y muertes contra cualquier jugador enemigo, tenga o no el addon: rachas, venganzas, némesis y víctima favorita (pestaña Personal)."),
+    T("· El juego no dice quién te mató: se deduce de los enemigos que te tenían de objetivo o que tenías cerca. En peleas de grupo se guardan todos."),
+    T("· Estas estadísticas no cuentan en el ranking. Si lo permites (Opciones), los demás las ven como \"declaradas\"."),
     "",
-    H("Lista de matar a la vista"),
-    "· Quien te mata entra en la lista (se puede desactivar). También puedes añadir a quien quieras con /kpvp kos o desde la pestaña Personal.",
-    "· Cuando aparece cerca (placas de nombre, objetivo o ratón) te avisa. Activa las placas enemigas (tecla V) para detectarlos a distancia.",
+    H(T("Lista de matar a la vista")),
+    T("· Quien te mata entra en la lista (se puede desactivar). También puedes añadir a quien quieras con /kpvp kos o desde la pestaña Personal."),
+    T("· Cuando aparece cerca (placas de nombre, objetivo o ratón) te avisa. Activa las placas enemigas (tecla V) para detectarlos a distancia."),
     "",
-    H("Rangos, títulos y salón de la fama"),
-    "· Tu rango depende de tus puntos de mundo abierto de la temporada: Recluta, Explorador, Rastreador, Cazador I-III, Depredador, Verdugo, Señor de la guerra y Leyenda.",
-    "· Al terminar una temporada, los tres primeros de mundo abierto y de duelos entran en el salón de la fama, y el primero gana un título.",
-    "· Al pasar el ratón por un jugador con el addon verás su rango, sus puntos y sus estadísticas.",
+    H(T("Rangos, títulos y salón de la fama")),
+    T("· Tu rango depende de tus puntos de mundo abierto de la temporada: Recluta, Explorador, Rastreador, Cazador I-III, Depredador, Verdugo, Señor de la guerra y Leyenda."),
+    T("· Al terminar una temporada, los tres primeros de mundo abierto y de duelos entran en el salón de la fama, y el primero gana un título."),
+    T("· Al pasar el ratón por un jugador con el addon verás su rango, sus puntos y sus estadísticas."),
     "",
-    H("Mapa, radar y territorio"),
-    (ns.cfg("posForce") == 1 and "· Tu posición exacta se comparte siempre" or "· Si lo permites, tu posición se comparte") ..
-      (ns.cfg("posAll") == 1 and " con todos los jugadores con el addon, también con el enemigo (salvo si llevas un escudo)." or " con los jugadores de tu facción que tienen el addon."),
-    (ns.cfg("posEnemyRank") ~= 0 and "· La posición exacta de los enemigos está oculta: en el mapa solo ves a los enemigos con el addon de rango inferior al tuyo (sube de rango para ver a más). Su zona sí se ve. El Rastreo de la tienda muestra a cualquiera." or "· En el mapa ves la posición exacta de todos los enemigos con el addon."),
-    "· Los enemigos que ve tu addon se avisan a tu facción. En el mapa: aliados en azul, enemigos con el addon en naranja y enemigos vistos por tu facción en rojo. Si es de tu lista, te avisa aunque lo haya visto otro.",
-    "· Territorio: se controlan puntos concretos del mapa (un círculo de " .. ns.cfg("pointRadius") .. " m que se ve en el mapa y el minimapa; avisa al entrar y salir). Hay uno fijo en cada mapa en disputa y se pueden crear más (no en ciudades, solo en territorio en disputa). Cada punto pertenece a la facción con más influencia en los últimos " .. ns.Rules.TERRITORY_DAYS .. " días: las victorias en mundo abierto dentro del círculo dan la mayor parte y estar dentro suma un poco. Con menos del " .. math.floor(ns.Rules.CONTROL_SHARE * 100) .. " % está en disputa. Con más rango tu presencia y tus victorias pesan más (+" .. math.floor((ns.cfg("rankCtrl") or 0) * 100 + 0.5) .. " % por rango). La pestaña Territorio se actualiza en directo (clic en un punto para verlo en el mapa) y /kpvp punto te dice el estado de los puntos de tu mapa. Cada punto controlado da puntos a su facción por minuto, pero solo mientras haya enemigos conectados, y más cuantos más haya.",
+    H(T("Mapa, radar y territorio")),
+    (ns.cfg("posForce") == 1 and T("· Tu posición exacta se comparte siempre") or T("· Si lo permites, tu posición se comparte")) ..
+      (ns.cfg("posAll") == 1 and T(" con todos los jugadores con el addon, también con el enemigo (salvo si llevas un escudo).") or T(" con los jugadores de tu facción que tienen el addon.")),
+    (ns.cfg("posEnemyRank") ~= 0 and T("· La posición exacta de los enemigos está oculta: en el mapa solo ves a los enemigos con el addon de rango inferior al tuyo (sube de rango para ver a más). Su zona sí se ve. El Rastreo de la tienda muestra a cualquiera.") or T("· En el mapa ves la posición exacta de todos los enemigos con el addon.")),
+    T("· Los enemigos que ve tu addon se avisan a tu facción. En el mapa: aliados en azul, enemigos con el addon en naranja y enemigos vistos por tu facción en rojo. Si es de tu lista, te avisa aunque lo haya visto otro."),
+    T("· Territorio: se controlan puntos concretos del mapa (un círculo de ") .. ns.cfg("pointRadius") .. T(" m que se ve en el mapa y el minimapa; avisa al entrar y salir). Hay uno fijo en cada mapa en disputa y se pueden crear más (no en ciudades, solo en territorio en disputa). Cada punto pertenece a la facción con más influencia en los últimos ") .. ns.Rules.TERRITORY_DAYS .. T(" días: las victorias en mundo abierto dentro del círculo dan la mayor parte y estar dentro suma un poco. Con menos del ") .. math.floor(ns.Rules.CONTROL_SHARE * 100) .. T(" % está en disputa. Con más rango tu presencia y tus victorias pesan más (+") .. math.floor((ns.cfg("rankCtrl") or 0) * 100 + 0.5) .. T(" % por rango). La pestaña Territorio se actualiza en directo (clic en un punto para verlo en el mapa) y /kpvp punto te dice el estado de los puntos de tu mapa. Cada punto controlado da puntos a su facción por minuto, pero solo mientras haya enemigos conectados, y más cuantos más haya."),
     "",
-    H("Monedas y tienda"),
-    "· Ganas monedas venciendo enemigos (más cuanto más nivel te saquen; los que no tienen el addon dan pocas), con las misiones diarias (5 al día), las de progreso (no caducan: al completar una llega la siguiente, más difícil y con más premio) y las especiales, pasando tiempo en puntos de control y cobrando recompensas por cabezas.",
-    "· En la tienda: Escudo (no apareces en el radar ni en las alertas de los enemigos), Rastreo (ves dónde está un enemigo con el addon; él recibe aviso), Recompensas por cabeza, Potenciador x2, Estandarte de zona, Punto de control propio y Títulos.",
-    "· Cuanto más alto es tu rango, más duran tu escudo y tu rastreo (+" .. math.floor((ns.cfg("rankPower") or 0.1) * 100 + 0.5) .. " % por rango). Tu escudo bloquea rastreos de tu rango o inferior; tu rastreo atraviesa escudos de rango inferior al tuyo.",
-    "· Recompensa por cabeza: quien vence al objetivo en mundo abierto cobra las monedas y quien la puso se lleva " .. math.floor((ns.cfg("bountyShare") or 0.5) * 100 + 0.5) .. " % de los puntos de ese asesinato.",
-    "· Todo funciona solo dentro de KODE PvP: en el juego los demás te siguen viendo normal. Las monedas se conservan entre temporadas y nunca se compran con dinero ni con oro.",
+    H(T("Monedas y tienda")),
+    T("· Ganas monedas venciendo enemigos (más cuanto más nivel te saquen; los que no tienen el addon dan pocas), con las misiones diarias (5 al día), las de progreso (no caducan: al completar una llega la siguiente, más difícil y con más premio) y las especiales, pasando tiempo en puntos de control y cobrando recompensas por cabezas."),
+    T("· En la tienda: Escudo (no apareces en el radar ni en las alertas de los enemigos), Rastreo (ves dónde está un enemigo con el addon; él recibe aviso), Recompensas por cabeza, Potenciador x2, Estandarte de zona, Punto de control propio y Títulos."),
+    T("· Cuanto más alto es tu rango, más duran tu escudo y tu rastreo (+") .. math.floor((ns.cfg("rankPower") or 0.1) * 100 + 0.5) .. T(" % por rango). Tu escudo bloquea rastreos de tu rango o inferior; tu rastreo atraviesa escudos de rango inferior al tuyo."),
+    T("· Recompensa por cabeza: quien vence al objetivo en mundo abierto cobra las monedas y quien la puso se lleva ") .. math.floor((ns.cfg("bountyShare") or 0.5) * 100 + 0.5) .. T(" % de los puntos de ese asesinato."),
+    T("· Todo funciona solo dentro de KODE PvP: en el juego los demás te siguen viendo normal. Las monedas se conservan entre temporadas y nunca se compran con dinero ni con oro."),
     "",
-    H("Anuncios en el chat"),
-    "· Desactivados por defecto. En Opciones eliges dónde (hermandad, oficiales, grupo, banda) y qué (victorias, rachas, venganzas, rangos...). Máximo 3 por minuto.",
-    "· Con el botón Compartir publicas tu resumen donde quieras o lo copias para Discord.",
+    H(T("Anuncios en el chat")),
+    T("· Desactivados por defecto. En Opciones eliges dónde (hermandad, oficiales, grupo, banda) y qué (victorias, rachas, venganzas, rangos...). Máximo 3 por minuto."),
+    T("· Con el botón Compartir publicas tu resumen donde quieras o lo copias para Discord."),
     "",
-    H("Facciones y temporadas"),
-    "· El marcador Alianza contra Horda suma solo los puntos de mundo abierto.",
-    "· El administrador puede empezar una temporada nueva: el ranking vuelve a cero y lo anterior queda en el Historial como \"T. anterior\".",
-    "· El administrador también puede anular victorias, resolver disputas, ajustar puntos y cambiar estos valores. Todo queda reflejado en el Historial.",
+    H(T("Facciones y temporadas")),
+    T("· El marcador Alianza contra Horda suma solo los puntos de mundo abierto."),
+    T("· El administrador puede empezar una temporada nueva: el ranking vuelve a cero y lo anterior queda en el Historial como \"T. anterior\"."),
+    T("· El administrador también puede anular victorias, resolver disputas, ajustar puntos y cambiar estos valores. Todo queda reflejado en el Historial."),
     "",
-    H("Comandos"),
-    "/kpvp - abrir o cerrar la ventana",
-    "/kpvp info - esta información",
-    "/kpvp personal - tus estadísticas y rivales",
-    "/kpvp territorio - quién controla cada punto",
-    "/kpvp tienda - abre la tienda (Misiones, Recompensas y Movimientos tienen su propio botón)",
-    "/kpvp kos [nombre] - añadir a tu lista de matar a la vista (sin nombre: tu objetivo)",
-    "/kpvp compartir - publicar o copiar tu resumen",
-    "/kpvp fama - salón de la fama",
-    "/kpvp opciones - sincronización, privacidad, alertas y anuncios",
-    "/kpvp reclamar - reclamar una victoria en mundo abierto (si tienes a un enemigo de objetivo, se reclama sobre él directamente)",
-    "/kpvp sync - forzar la sincronización con tus amigos",
-    "/kpvp diag - informe técnico para copiar (Ctrl+A, Ctrl+C)",
-    "/kpvp debug - mensajes técnicos en el chat",
-    "/kpvp capa - invitar a grupo a los aliados que están en tu zona pero en otra capa, para coincidir con ellos",
-    "/kpvp minimapa - mostrar u ocultar el botón del minimapa",
-    "Botón del minimapa: clic para abrir o cerrar, arrastrar para moverlo.",
+    H(T("Comandos")),
+    T("/kpvp - abrir o cerrar la ventana"),
+    T("/kpvp info - esta información"),
+    T("/kpvp personal - tus estadísticas y rivales"),
+    T("/kpvp territorio - quién controla cada punto"),
+    T("/kpvp tienda - abre la tienda (Misiones, Recompensas y Movimientos tienen su propio botón)"),
+    T("/kpvp kos [nombre] - añadir a tu lista de matar a la vista (sin nombre: tu objetivo)"),
+    T("/kpvp compartir - publicar o copiar tu resumen"),
+    T("/kpvp fama - salón de la fama"),
+    T("/kpvp opciones - sincronización, privacidad, alertas y anuncios"),
+    T("/kpvp reclamar - reclamar una victoria en mundo abierto (si tienes a un enemigo de objetivo, se reclama sobre él directamente)"),
+    T("/kpvp sync - forzar la sincronización con tus amigos"),
+    T("/kpvp diag - informe técnico para copiar (Ctrl+A, Ctrl+C)"),
+    T("/kpvp debug - mensajes técnicos en el chat"),
+    T("/kpvp capa - invitar a grupo a los aliados que están en tu zona pero en otra capa, para coincidir con ellos"),
+    T("/kpvp minimapa - mostrar u ocultar el botón del minimapa"),
+    T("Botón del minimapa: clic para abrir o cerrar, arrastrar para moverlo."),
   }
-  if ns.isAdmin() then L[#L + 1] = "/kpvp admin - administración (dueño y administradores)" end
-  return table.concat(L, "\n")
+  if ns.isAdmin() then L[#L + 1] = T("/kpvp admin - administración (dueño y administradores)") end
+  return table.concat(L, T("\n"))
 end
 
 ---------------------------------------------------------------------------
@@ -332,19 +436,19 @@ local LAYOUTS = {
   dash = {},
   ach = {}, -- columnas segun los logros configurados
   stats = {},
-  enemies = { { "Enemigo", 160 }, { "Nv", 34 }, { "Clase", 90 }, { "Ha matado a los tuyos", 150 }, { "Muerto por los tuyos", 140 },
-    { "Última vez", 90 }, { "Zona", 140 }, { "", 106 } },
-  world = { { "#", 30 }, { "Jugador", 118 }, { "Personaje", 140 }, { "Nv", 34 }, { "Rango", 110 }, { "Facción", 70 }, { "Puntos", 66 },
-    { "M", 38 }, { "A", 38 }, { "D", 38 }, { "Ratio", 50 }, { "Zona", 104 }, { "Estado", 94 } },
-  duel = { { "#", 30 }, { "Jugador", 130 }, { "Personaje", 160 }, { "Nv", 34 }, { "Facción", 76 }, { "Puntos", 70 }, { "V", 46 }, { "D", 46 },
-    { "Ratio", 56 }, { "Zona", 140 }, { "Estado", 140 } },
-  history = { { "Fecha", 80 }, { "Tipo", 50 }, { "Vencedor(es)", 140 }, { "Vencido", 105 }, { "Puntos", 55 }, { "Cálculo", 175 }, { "Estado", 95 } },
-  pending = { { "Fecha", 85 }, { "Jugador", 150 }, { "Tipo", 60 }, { "Estado", 180 }, { "", 175 } },
+  enemies = { { T("Enemigo"), 160 }, { T("Nv"), 34 }, { T("Clase"), 90 }, { T("Ha matado a los tuyos"), 150 }, { T("Muerto por los tuyos"), 140 },
+    { T("Última vez"), 90 }, { T("Zona"), 140 }, { "", 106 } },
+  world = { { "#", 30 }, { T("Jugador"), 118 }, { T("Personaje"), 140 }, { T("Nv"), 34 }, { T("Rango"), 110 }, { T("Facción"), 70 }, { T("Puntos"), 66 },
+    { "M", 38 }, { "A", 38 }, { "D", 38 }, { T("Ratio"), 50 }, { T("Zona"), 104 }, { T("Estado"), 94 } },
+  duel = { { "#", 30 }, { T("Jugador"), 130 }, { T("Personaje"), 160 }, { T("Nv"), 34 }, { T("Facción"), 76 }, { T("Puntos"), 70 }, { "V", 46 }, { "D", 46 },
+    { T("Ratio"), 56 }, { T("Zona"), 140 }, { T("Estado"), 140 } },
+  history = { { T("Fecha"), 80 }, { T("Tipo"), 50 }, { T("Vencedor(es)"), 140 }, { T("Vencido"), 105 }, { T("Puntos"), 55 }, { T("Cálculo"), 175 }, { T("Estado"), 95 } },
+  pending = { { T("Fecha"), 85 }, { T("Jugador"), 150 }, { T("Tipo"), 60 }, { T("Estado"), 180 }, { "", 175 } },
   info = {},
-  players = { { "Jugador", 105 }, { "Personaje", 140 }, { "Nv", 30 }, { "Rango", 110 }, { "Asesinatos/Muertes", 125 }, { "Zona", 110 }, { "Estado", 80 } },
-  territory = { { "Punto de control", 220 }, { "Controla", 110 }, { "Alianza  ·  Horda", 210 }, { "Última hora", 110 },
-    { "Dentro ahora", 95 }, { "Últ. actividad", 100 }, { "Victorias A / H", 85 } },
-  personal = { { "Rival", 150 }, { "Nv", 30 }, { "Clase", 85 }, { "Le has matado", 95 }, { "Te ha matado", 95 }, { "Último", 80 }, { "", 155 } },
+  players = { { T("Jugador"), 105 }, { T("Personaje"), 140 }, { T("Nv"), 30 }, { T("Rango"), 110 }, { T("Asesinatos/Muertes"), 125 }, { T("Zona"), 110 }, { T("Estado"), 80 } },
+  territory = { { T("Punto de control"), 220 }, { T("Controla"), 110 }, { T("Alianza  ·  Horda"), 210 }, { T("Última hora"), 110 },
+    { T("Dentro ahora"), 95 }, { T("Últ. actividad"), 100 }, { T("Victorias A / H"), 85 } },
+  personal = { { T("Rival"), 150 }, { T("Nv"), 30 }, { T("Clase"), 85 }, { T("Le has matado"), 95 }, { T("Te ha matado"), 95 }, { T("Último"), 80 }, { "", 155 } },
 }
 
 local function refreshMain()
@@ -402,9 +506,9 @@ local function refreshMain()
             local tag = r.tag
             table.insert(dual[fac], { cols = cols, selected = tag == me, onClick = function() ns.Dash.openPlayer(tag) end,
               tooltip = { ns.short(tag) .. (p.char and ("  ·  " .. ns.fullName(p.char)) or ""),
-                (pos <= 3 and k.points > 0) and ("Medalla de " .. ns.Rules.MEDAL_NAME[pos] .. " de su facción" ..
-                  ((ns.cfg("medalPct") or 0) > 0 and (": vencerle da un " .. math.floor((ns.cfg("medalPct") or 0) * (4 - pos) / 3 + 0.5) .. " % más") or "")) or nil,
-                "|cff999999Clic: ver su ficha completa|r" } })
+                (pos <= 3 and k.points > 0) and (T("Medalla de ") .. ns.Rules.MEDAL_NAME[pos] .. T(" de su facción") ..
+                  ((ns.cfg("medalPct") or 0) > 0 and (T(": vencerle da un ") .. math.floor((ns.cfg("medalPct") or 0) * (4 - pos) / 3 + 0.5) .. T(" % más")) or "")) or nil,
+                T("|cff999999Clic: ver su ficha completa|r") } })
           end
         end
       end
@@ -426,9 +530,9 @@ local function refreshMain()
       local k, p, s = r.k, r.p, r.s or {}
       local ratio = k.losses > 0 and string.format("%.1f", k.wins / k.losses) or (k.wins > 0 and (k.wins .. "/0") or "-")
       local online = r.tag == me or ns.Comm.isOnline(r.tag)
-      local status = online and "|cff40ff40Conectado|r" or (p.seen and ("|cff999999" .. ago(p.seen) .. "|r") or "|cff999999-|r")
+      local status = online and T("|cff40ff40Conectado|r") or (p.seen and ("|cff999999" .. ago(p.seen) .. "|r") or "|cff999999-|r")
       local ally = ns.Radar.allies[r.tag]
-      if ally and ns.Radar.otherLayer(ally) then status = status .. " |cffff9933(otra capa)|r" end
+      if ally and ns.Radar.otherLayer(ally) then status = status .. T(" |cffff9933(otra capa)|r") end
       local char = s.char or p.char or ""
       local fac = s.fac or p.fac
       local cols
@@ -441,11 +545,11 @@ local function refreshMain()
       end
       -- Lo que antes estaba en la pestana Jugadores, en el tooltip
       local tip = { ns.short(r.tag) .. (p.char and ("  ·  " .. p.char) or "") }
-      if p.lvl or p.zone then tip[#tip + 1] = "Nivel " .. ns.S(p.lvl) .. (p.zone and p.zone ~= "" and ("  ·  " .. ns.zoneName(p.zone)) or "") end
-      if p.k then tip[#tip + 1] = "Asesinatos/muertes declarados: " .. p.k .. " / " .. (p.d or 0) .. " (mejor racha " .. (p.b or 0) .. ")" end
-      if p.ver then tip[#tip + 1] = "Versión del addon: " .. p.ver end
+      if p.lvl or p.zone then tip[#tip + 1] = T("Nivel ") .. ns.S(p.lvl) .. (p.zone and p.zone ~= "" and ("  ·  " .. ns.zoneName(p.zone)) or "") end
+      if p.k then tip[#tip + 1] = T("Asesinatos/muertes declarados: ") .. p.k .. " / " .. (p.d or 0) .. T(" (mejor racha ") .. (p.b or 0) .. ")" end
+      if p.ver then tip[#tip + 1] = T("Versión del addon: ") .. p.ver end
       for _, t in ipairs(ns.Rules.titlesOf(r.tag, res)) do tip[#tip + 1] = t end
-      tip[#tip + 1] = "|cff999999Clic: ver su ficha completa|r"
+      tip[#tip + 1] = T("|cff999999Clic: ver su ficha completa|r")
       local tag = r.tag
       data[#data + 1] = { cols = cols, selected = r.tag == me, tooltip = tip, onClick = function() ns.Dash.openPlayer(tag) end }
     end
@@ -461,9 +565,9 @@ local function refreshMain()
       end
       list2 = f
     end
-    data[#data + 1] = { wide = true, section = true, cols = { "|cffffd100Enemigos que han matado a jugadores de tu facción o a los que habéis matado. " ..
-      "Pasa el ratón para ver a quién; \"Matar a la vista\" te avisa cuando esté cerca.|r" } }
-    if #list2 == 0 then data[#data + 1] = { wide = true, cols = { ns.db.settings.onlineOnly == true and "Ningún enemigo conectado o visto en los últimos 10 minutos." or "Todavía no hay combates contra la otra facción." } } end
+    data[#data + 1] = { wide = true, section = true, cols = { T("|cffffd100Enemigos que han matado a jugadores de tu facción o a los que habéis matado. ") ..
+      T("Pasa el ratón para ver a quién; \"Matar a la vista\" te avisa cuando esté cerca.|r") } }
+    if #list2 == 0 then data[#data + 1] = { wide = true, cols = { ns.db.settings.onlineOnly == true and T("Ningún enemigo conectado o visto en los últimos 10 minutos.") or T("Todavía no hay combates contra la otra facción.") } } end
     for _, e in ipairs(list2) do
       local key = ns.charKey(e.char)
       local seen = key and ns.Detect.recentPlayers[key]
@@ -473,21 +577,21 @@ local function refreshMain()
       local class = e.class or (seen and seen.class) or (opp and opp.class) or (pl and pl.class)
       local kos = key and ns.db.kos[key] ~= nil
       local victims, killers = {}, {}
-      for v, n in pairs(e.victims) do victims[#victims + 1] = v .. (n > 1 and (" x" .. n) or "") end
-      for v, n in pairs(e.killers) do killers[#killers + 1] = v .. (n > 1 and (" x" .. n) or "") end
+      for v, n in pairs(e.victims) do victims[#victims + 1] = v .. (n > 1 and (T(" x") .. n) or "") end
+      for v, n in pairs(e.killers) do killers[#killers + 1] = v .. (n > 1 and (T(" x") .. n) or "") end
       local name = kos and (ns.classIcon(class, 16) .. "|cffff4040" .. ns.fullName(e.char) .. "|r") or classColored(ns.fullName(e.char), class)
-      local tip = { e.char .. (e.tag and ("  (" .. ns.short(e.tag) .. ", con KODE PvP)") or "") }
-      if #victims > 0 then tip[#tip + 1] = "|cffff6060Ha matado a:|r " .. table.concat(victims, ", ") .. (e.probable and " (alguna, probable: estaba cerca)" or "") end
-      if #killers > 0 then tip[#tip + 1] = "|cff40ff40Le han matado:|r " .. table.concat(killers, ", ") end
-      if e.tag then tip[#tip + 1] = "|cff999999Clic: ver su ficha completa|r" end
+      local tip = { e.char .. (e.tag and ("  (" .. ns.short(e.tag) .. T(", con KODE PvP)")) or "") }
+      if #victims > 0 then tip[#tip + 1] = T("|cffff6060Ha matado a:|r ") .. table.concat(victims, ", ") .. (e.probable and T(" (alguna, probable: estaba cerca)") or "") end
+      if #killers > 0 then tip[#tip + 1] = T("|cff40ff40Le han matado:|r ") .. table.concat(killers, ", ") end
+      if e.tag then tip[#tip + 1] = T("|cff999999Clic: ver su ficha completa|r") end
       local etag, echar = e.tag, e.char
       data[#data + 1] = {
         cols = { name, ns.S(lvl), classColored(className(class), class, true), e.kills > 0 and ("|cffff6060" .. e.kills .. "|r") or "0",
           e.deaths > 0 and ("|cff40ff40" .. e.deaths .. "|r") or "0", e.last > 0 and ago(e.last) or "-", e.zone and ns.zoneName(e.zone) or "" },
         tooltip = tip,
         onClick = etag and function() ns.Dash.openPlayer(etag) end or nil,
-        buttons = { false, key and (kos and { "Quitar", function() ns.Personal.kosRemove(key) end }
-          or { "Matar a la vista", function() ns.Personal.kosAdd(echar) end }) or false },
+        buttons = { false, key and (kos and { T("Quitar"), function() ns.Personal.kosRemove(key) end }
+          or { T("Matar a la vista"), function() ns.Personal.kosAdd(echar) end }) or false },
       }
     end
   elseif currentTab == "history" then
@@ -500,17 +604,17 @@ local function refreshMain()
       for _, w in ipairs(v.winners) do if w.tag == me then focus = me end end
       local ptsText, formula = "", ""
       if v.points[focus] then
-        ptsText = ns.Rules.num(v.points[focus]) .. (#v.winners > 1 and " c/u" or "")
+        ptsText = ns.Rules.num(v.points[focus]) .. (#v.winners > 1 and T(" c/u") or "")
         formula = v.formula and v.formula[focus] or ""
       end
       local tip = {
         (KIND[v.kind] or v.kind) .. " - " .. fmtDate(v.ts) .. "  " .. (STATUS_COLOR[v.status] or "") .. (ns.Rules.STATUS[v.status] or v.status) .. "|r",
-        "Zona: " .. (v.zone and ns.zoneName(v.zone) or "?"),
-        "Vencido: " .. (v.victim.char or "?") .. " (nivel " .. ns.S(v.victim.lvl) .. ")",
+        T("Zona: ") .. (v.zone and ns.zoneName(v.zone) or "?"),
+        T("Vencido: ") .. (v.victim.char or "?") .. T(" (nivel ") .. ns.S(v.victim.lvl) .. ")",
       }
       for _, w in ipairs(v.winners) do
-        local role = (#v.winners > 1 and v.killer) and (w.tag == v.killer and " · muerte" or " · asistencia") or ""
-        tip[#tip + 1] = "Vencedor: " .. (w.char or ns.short(w.tag)) .. " (nivel " .. ns.S(w.lvl) .. ")" .. role
+        local role = (#v.winners > 1 and v.killer) and (w.tag == v.killer and T(" · muerte") or T(" · asistencia")) or ""
+        tip[#tip + 1] = T("Vencedor: ") .. (w.char or ns.short(w.tag)) .. T(" (nivel ") .. ns.S(w.lvl) .. ")" .. role
       end
       tip[#tip + 1] = v.note or ""
       if v.detail then
@@ -518,15 +622,15 @@ local function refreshMain()
           local lines = v.detail[w.tag]
           if lines then
             tip[#tip + 1] = " "
-            tip[#tip + 1] = "|cffffd100Puntos de " .. ns.short(w.tag) .. ":|r"
+            tip[#tip + 1] = T("|cffffd100Puntos de ") .. ns.short(w.tag) .. T(":|r")
             for _, l in ipairs(lines) do tip[#tip + 1] = "  " .. l end
           end
         end
       elseif v.status ~= "ok" then
         tip[#tip + 1] = " "
-        tip[#tip + 1] = "Sin puntos hasta que se confirme."
+        tip[#tip + 1] = T("Sin puntos hasta que se confirme.")
       end
-      if v.oldSeason then tip[#tip + 1] = "|cff888888De una temporada anterior: no cuenta en el ranking actual.|r" end
+      if v.oldSeason then tip[#tip + 1] = T("|cff888888De una temporada anterior: no cuenta en el ranking actual.|r") end
       data[#data + 1] = {
         ts = v.ts,
         cols = { fmtDate(v.ts), KIND[v.kind] or v.kind, table.concat(names, ", "), ns.short(v.victim.tag),
@@ -535,18 +639,18 @@ local function refreshMain()
       }
     end
     -- Asesinatos de enemigos sin el addon (puntos reducidos)
-    local HOW = { target = "objetivo", honor = "honor", group = "en grupo", near = "en combate cerca" }
+    local HOW = { target = T("objetivo"), honor = T("honor"), group = T("en grupo"), near = T("en combate cerca") }
     for _, k in ipairs(res.unvKills or {}) do
       data[#data + 1] = {
         ts = k.ts,
-        cols = { fmtDate(k.ts), "Sin addon", ns.short(k.tag), ns.fullName(k.vchar), k.pts > 0 and ns.Rules.num(k.pts) or "0",
-          "|cffaaaaaa" .. ((ns.cfg("unvPct") or 1) >= 1 and "como con addon" or (math.floor((ns.cfg("unvPct") or 1) * 100 + 0.5) .. " % de la base")) ..
-            ((k.rep or 1) > 1 and (" · " .. k.rep .. "ª en 24 h") or "") .. "|r",
-          k.pts > 0 and (k.role == "assist" and "|cff80c0ffAsistencia|r" or "|cff40ff40Muerte|r") or "|cff888888Tope del día|r" },
-        tooltip = { "Asesinato de un jugador sin KODE PvP", "Vencido: " .. ns.S(k.vchar) .. " (nivel " .. ns.S(k.vlvl) .. ")",
-          "Detectado: " .. (HOW[k.how] or ns.S(k.how)),
-          (k.n or 1) > 1 and ("En grupo (" .. k.n .. "): puntos repartidos. La muerte es para quien tenía la mejor prueba; el resto, asistencia.") or "",
-          "Cuenta como una victoria de mundo abierto: base x nivel, -10 % por repetir víctima en 24 h." },
+        cols = { fmtDate(k.ts), T("Sin addon"), ns.short(k.tag), ns.fullName(k.vchar), k.pts > 0 and ns.Rules.num(k.pts) or "0",
+          "|cffaaaaaa" .. ((ns.cfg("unvPct") or 1) >= 1 and T("como con addon") or (math.floor((ns.cfg("unvPct") or 1) * 100 + 0.5) .. T(" % de la base"))) ..
+            ((k.rep or 1) > 1 and (" · " .. k.rep .. T("ª en 24 h")) or "") .. "|r",
+          k.pts > 0 and (k.role == "assist" and T("|cff80c0ffAsistencia|r") or T("|cff40ff40Muerte|r")) or T("|cff888888Tope del día|r") },
+        tooltip = { T("Asesinato de un jugador sin KODE PvP"), T("Vencido: ") .. ns.S(k.vchar) .. T(" (nivel ") .. ns.S(k.vlvl) .. ")",
+          T("Detectado: ") .. (HOW[k.how] or ns.S(k.how)),
+          (k.n or 1) > 1 and (T("En grupo (") .. k.n .. T("): puntos repartidos. La muerte es para quien tenía la mejor prueba; el resto, asistencia.")) or "",
+          T("Cuenta como una victoria de mundo abierto: base x nivel, -10 % por repetir víctima en 24 h.") },
       }
     end
     -- Muertes a manos de enemigos sin el addon: se ven, pero no suman a nadie
@@ -554,47 +658,47 @@ local function refreshMain()
       local killers = (d.enemies and d.enemies ~= "") and d.enemies:gsub(" ", ", ") or "?"
       data[#data + 1] = {
         ts = d.ts,
-        cols = { fmtDate(d.ts), "Muerte", "|cffaaaaaa" .. killers .. "|r", ns.short(d.tag), "-", "|cffaaaaaano suma|r", "|cff888888Sin addon|r" },
-        tooltip = { "Muerte en mundo abierto", "Murió: " .. ns.S(d.char) .. " (nivel " .. ns.S(d.lvl) .. ")",
-          "Zona: " .. ns.zoneName(d.zone), "Enemigos cerca: " .. killers,
-          "Ningún jugador con KODE PvP la registró (enemigo sin el addon): cuenta como derrota tuya, pero no da puntos a nadie ni suma a su facción." },
+        cols = { fmtDate(d.ts), T("Muerte"), "|cffaaaaaa" .. killers .. "|r", ns.short(d.tag), "-", T("|cffaaaaaano suma|r"), T("|cff888888Sin addon|r") },
+        tooltip = { T("Muerte en mundo abierto"), T("Murió: ") .. ns.S(d.char) .. T(" (nivel ") .. ns.S(d.lvl) .. ")",
+          T("Zona: ") .. ns.zoneName(d.zone), T("Enemigos cerca: ") .. killers,
+          T("Ningún jugador con KODE PvP la registró (enemigo sin el addon): cuenta como derrota tuya, pero no da puntos a nadie ni suma a su facción.") },
       }
     end
     -- Ajustes del administrador
     for _, a in ipairs(res.adjustments or {}) do
-      local st = a.void and "|cff888888Anulado|r" or (a.oldSeason and "|cff888888T. anterior|r" or "|cff40ff40Aplicado|r")
+      local st = a.void and T("|cff888888Anulado|r") or (a.oldSeason and T("|cff888888T. anterior|r") or T("|cff40ff40Aplicado|r"))
       data[#data + 1] = {
         ts = a.ts,
-        cols = { fmtDate(a.ts), "Ajuste", ns.short(a.tag), "", (a.pts > 0 and "+" or "") .. ns.Rules.num(a.pts),
-          "|cffaaaaaa" .. (a.kind == "duel" and "duelos" or "mundo") .. "|r", st },
-        tooltip = { "Ajuste del administrador", (a.kind == "duel" and "Ranking de duelos" or "Ranking de mundo abierto"),
-          "Motivo: " .. (a.note or "-") },
+        cols = { fmtDate(a.ts), T("Ajuste"), ns.short(a.tag), "", (a.pts > 0 and "+" or "") .. ns.Rules.num(a.pts),
+          "|cffaaaaaa" .. (a.kind == "duel" and T("duelos") or T("mundo")) .. "|r", st },
+        tooltip = { T("Ajuste del administrador"), (a.kind == "duel" and T("Ranking de duelos") or T("Ranking de mundo abierto")),
+          T("Motivo: ") .. (a.note or "-") },
       }
     end
     table.sort(data, function(x, y) return x.ts > y.ts end)
   elseif currentTab == "pending" then
-    data[#data + 1] = { cols = { "|cffffd100Dicen que te han vencido|r" }, section = true }
-    if #res.toAnswer == 0 then data[#data + 1] = { cols = { "", "Nada pendiente" } } end
+    data[#data + 1] = { cols = { T("|cffffd100Dicen que te han vencido|r") }, section = true }
+    if #res.toAnswer == 0 then data[#data + 1] = { cols = { "", T("Nada pendiente") } } end
     for _, c in ipairs(res.toAnswer) do
       local m = c.claim
-      local status = c.status == "disputed" and "|cffff6060Rechazada por ti|r" or (c.victory and c.victory.note or "")
+      local status = c.status == "disputed" and T("|cffff6060Rechazada por ti|r") or (c.victory and c.victory.note or "")
       data[#data + 1] = {
         cols = { fmtDate(m.ts), ns.short(c.claimer) .. " (" .. ns.fullName(m.char) .. ")", KIND[m.how] or "", status },
         buttons = {
-          { "Aceptar", function() UI.vote(m.id, "A") end },
-          { "Rechazar", function() UI.askReject(m.id, ns.short(c.claimer)) end },
+          { T("Aceptar"), function() UI.vote(m.id, "A") end },
+          { T("Rechazar"), function() UI.askReject(m.id, ns.short(c.claimer)) end },
         },
       }
     end
-    data[#data + 1] = { cols = { "|cffffd100Tus reclamaciones|r" }, section = true }
-    if #res.myClaims == 0 then data[#data + 1] = { cols = { "", "Ninguna" } } end
+    data[#data + 1] = { cols = { T("|cffffd100Tus reclamaciones|r") }, section = true }
+    if #res.myClaims == 0 then data[#data + 1] = { cols = { "", T("Ninguna") } } end
     for _, c in ipairs(res.myClaims) do
       local m = c.claim
       local st
-      if c.status == "covered" then st = "|cff40ff40Detectada automáticamente|r"
-      elseif c.status == "invalid" then st = "|cff999999" .. (c.reason or "No válida") .. "|r"
+      if c.status == "covered" then st = T("|cff40ff40Detectada automáticamente|r")
+      elseif c.status == "invalid" then st = "|cff999999" .. (c.reason or T("No válida")) .. "|r"
       else st = (STATUS_COLOR[c.status] or "") .. (c.victory and c.victory.note or "") .. "|r" end
-      data[#data + 1] = { cols = { fmtDate(m.ts), "Contra " .. ns.short(c.victim), KIND[m.how] or "", st } }
+      data[#data + 1] = { cols = { fmtDate(m.ts), T("Contra ") .. ns.short(c.victim), KIND[m.how] or "", st } }
     end
   elseif currentTab == "players" then
     local seen = {}
@@ -616,21 +720,21 @@ local function refreshMain()
       local rank = ns.Rules.rankOf(st and st.world.points or 0)
       local kd = p.k and (p.k .. " / " .. (p.d or 0)) or "|cff999999-|r"
       local tip = { ns.short(r.tag) }
-      if p.k then tip[#tip + 1] = "Estadísticas declaradas por el jugador (no verificadas). Mejor racha: " .. (p.b or 0) end
-      if p.ver then tip[#tip + 1] = "Versión del addon: " .. p.ver end
+      if p.k then tip[#tip + 1] = T("Estadísticas declaradas por el jugador (no verificadas). Mejor racha: ") .. (p.b or 0) end
+      if p.ver then tip[#tip + 1] = T("Versión del addon: ") .. p.ver end
       for _, t in ipairs(ns.Rules.titlesOf(r.tag, res)) do tip[#tip + 1] = t end
       data[#data + 1] = {
         cols = { playerLabel(r.tag), classColored(p.char and ns.fullName(p.char) or "?", p.class), ns.S(p.lvl), rank, kd,
-          ns.zoneName(p.zone or "") .. ((ns.Radar.allies[r.tag] and ns.Radar.otherLayer(ns.Radar.allies[r.tag])) and " |cffff9933(otra capa)|r" or ""), online and "|cff40ff40Conectado|r" or ("|cff999999" .. ago(p.seen) .. "|r") },
+          ns.zoneName(p.zone or "") .. ((ns.Radar.allies[r.tag] and ns.Radar.otherLayer(ns.Radar.allies[r.tag])) and T(" |cffff9933(otra capa)|r") or ""), online and T("|cff40ff40Conectado|r") or ("|cff999999" .. ago(p.seen) .. "|r") },
         selected = r.tag == me,
         tooltip = tip,
       }
     end
   elseif currentTab == "ach" then
     local defs = res.achDefs or {}
-    local lay = { { "Jugador", 190 } }
+    local lay = { { T("Jugador"), 190 } }
     for _, d in ipairs(defs) do lay[#lay + 1] = { d.name, 118 } end
-    lay[#lay + 1] = { "Total", 60 }
+    lay[#lay + 1] = { T("Total"), 60 }
     LAYOUTS.ach = lay
     local rows2, seen2 = {}, {}
     local function addP(tag)
@@ -649,11 +753,11 @@ local function refreshMain()
         total = total + lvl
         local frac = nextG and (v - prev) / math.max(1, nextG - prev) or 1
         cells[#cells + 1] = UI.achCell(lvl, #d.tiers, frac, v, nextG)
-        tip[#tip + 1] = string.format("%s: nivel %d/%d · %s%s", d.name, lvl, #d.tiers, string.format(d.text, nextG or d.tiers[#d.tiers]),
-          nextG and (" (" .. v .. "/" .. nextG .. ")") or " · ¡completado!")
+        tip[#tip + 1] = string.format(T("%s: nivel %d/%d · %s%s"), d.name, lvl, #d.tiers, string.format(d.text, nextG or d.tiers[#d.tiers]),
+          nextG and (" (" .. v .. "/" .. nextG .. ")") or T(" · ¡completado!"))
       end
-      tip[#tip + 1] = "|cff999999Clic: ver su ficha|r"
-      local cols = { classColored(p and p.char and ns.fullName(p.char) or ns.short(tag), p and p.class) .. " |cff999999" .. ns.short(tag) .. "|r" }
+      tip[#tip + 1] = T("|cff999999Clic: ver su ficha|r")
+      local cols = { classColored(p and p.char and ns.fullName(p.char) or ns.short(tag), p and p.class) .. T(" |cff999999") .. ns.short(tag) .. "|r" }
       for _, c in ipairs(cells) do cols[#cols + 1] = c end
       cols[#cols + 1] = "|cffffd100" .. total .. "|r"
       rows2[#rows2 + 1] = { total = total, tag = tag, data = { cols = cols, tooltip = tip, selected = tag == me,
@@ -663,9 +767,9 @@ local function refreshMain()
     for tag in pairs(res.ach or {}) do addP(tag) end
     for tag in pairs(ns.db.players) do addP(tag) end
     table.sort(rows2, function(x, y) if x.total ~= y.total then return x.total > y.total end return x.tag < y.tag end)
-    data[#data + 1] = { wide = true, section = true, cols = { "|cffffd100Logros de cada jugador.|r  |cffaaaaaaPasa el ratón para ver el detalle; clic para abrir su ficha. El administrador puede cambiar las metas.|r" } }
+    data[#data + 1] = { wide = true, section = true, cols = { T("|cffffd100Logros de cada jugador.|r  |cffaaaaaaPasa el ratón para ver el detalle; clic para abrir su ficha. El administrador puede cambiar las metas.|r") } }
     for _, r in ipairs(rows2) do data[#data + 1] = r.data end
-    if #rows2 == 0 then data[#data + 1] = { wide = true, cols = { "Nadie con estos filtros." } } end
+    if #rows2 == 0 then data[#data + 1] = { wide = true, cols = { T("Nadie con estos filtros.") } } end
   elseif currentTab == "territory" then
     local list2 = {}
     for _, t in pairs(res.territory or {}) do if t.kind == "point" then list2[#list2 + 1] = t end end
@@ -680,11 +784,11 @@ local function refreshMain()
     end)
     local cnt = { Alliance = 0, Horde = 0, Disputada = 0, Neutral = 0 }
     for _, t in ipairs(list2) do cnt[t.owner] = (cnt[t.owner] or 0) + 1 end
-    data[#data + 1] = { wide = true, section = true, cols = { string.format("%s|cff4a8cffAlianza %d|r     %s|cffff4a4aHorda %d|r     %s|cffffd100En disputa %d|r     |cff999999Neutrales %d|r" ..
-      "     |cffaaaaaa(en directo · últimos %d días · arriba los de tu mapa)|r",
+    data[#data + 1] = { wide = true, section = true, cols = { string.format(T("%s|cff4a8cffAlianza %d|r     %s|cffff4a4aHorda %d|r     %s|cffffd100En disputa %d|r     |cff999999Neutrales %d|r") ..
+      T("     |cffaaaaaa(en directo · últimos %d días · arriba los de tu mapa)|r"),
       ns.facIcon("Alliance", 16), cnt.Alliance, ns.facIcon("Horde", 16), cnt.Horde, ns.facIcon("Disputada", 16), cnt.Disputada, cnt.Neutral,
       ns.Rules.TERRITORY_DAYS) } }
-    if #list2 == 0 then data[#data + 1] = { wide = true, cols = { "Todavía no hay puntos de control." } } end
+    if #list2 == 0 then data[#data + 1] = { wide = true, cols = { T("Todavía no hay puntos de control.") } } end
     local COL = { Alliance = "|cff4a8cff", Horde = "|cffff4a4a", Disputada = "|cffffd100", Neutral = "|cff999999" }
     for _, t in ipairs(list2) do
       local cp = res.cpoints[t.key:sub(3)]
@@ -693,15 +797,15 @@ local function refreshMain()
       local barTxt
       local need = ns.Rules.CONTROL_MIN or 10
       if total <= 0 then
-        barTxt = ns.texBar({ { 1, 90, 90, 90 } }, 140, 12) .. "  |cff999999-|r"
+        barTxt = ns.texBar({ { 1, 90, 90, 90 } }, 140, 12) .. T("  |cff999999-|r")
       elseif total < need then
         -- (0.17.3) sin el minimo de influencia nadie lo controla: la barra muestra
         -- lo que falta para el minimo, no el reparto (antes salia 100 % con 1 punto)
         barTxt = ns.texBar({ { a / need, 74, 140, 255 }, { h / need, 255, 74, 74 }, { 1 - total / need, 90, 90, 90 } }, 140, 12) ..
-          string.format("  |cff999999%s / %d|r", ns.Rules.num(ns.round(total, 1)), need)
+          string.format(T("  |cff999999%s / %d|r"), ns.Rules.num(ns.round(total, 1)), need)
       else
         barTxt = ns.texBar({ { a / total, 74, 140, 255 }, { h / total, 255, 74, 74 } }, 140, 12) ..
-          string.format("  %d%%", math.floor(a / total * 100 + 0.5))
+          string.format(T("  %d%%"), math.floor(a / total * 100 + 0.5))
       end
       local rec = t.recent or { Alliance = 0, Horde = 0 }
       local trend = (rec.Alliance > 0 or rec.Horde > 0) and string.format("|cff4a8cff+%s|r / |cffff4a4a+%s|r",
@@ -715,28 +819,28 @@ local function refreshMain()
         selected = here and ns.Radar.insidePts[t.key:sub(3)] ~= nil,
         cols = { ns.facIcon(t.owner, 18) .. (here and "|cffffffff" or "") .. t.name .. (here and "|r" or ""),
           (COL[t.owner] or "") .. t.ownerText:gsub("%s*%(.*%)$", "") .. "|r", barTxt, trend, inTxt, last, t.wins.Alliance .. " / " .. t.wins.Horde },
-        tooltip = { t.name, (t.zone and ("Zona: " .. ns.zoneName(t.zone) .. " · ") or "") .. "Influencia por victorias y presencia de los últimos " .. ns.Rules.TERRITORY_DAYS .. " días.",
-          string.format("Influencia: Alianza %s · Horda %s", ns.Rules.num(ns.round(a, 1)), ns.Rules.num(ns.round(h, 1))),
-          total < need and string.format("|cffffd100Sin control: hacen falta %d de influencia entre las dos facciones (hay %s).|r", need, ns.Rules.num(ns.round(total, 1)))
-            or ("Controla: " .. t.ownerText),
-          string.format("Minutos de presencia: Alianza %d · Horda %d", t.presence.Alliance, t.presence.Horde),
-          "Hace falta un " .. math.floor(ns.Rules.CONTROL_SHARE * 100) .. " % de la influencia para controlarlo.",
-          "Con más rango tu presencia y tus victorias pesan más (+" .. math.floor((ns.cfg("rankCtrl") or 0) * 100 + 0.5) .. " % por rango).",
-          "|cff999999Clic: abrir el mapa y marcar el punto|r" },
+        tooltip = { t.name, (t.zone and (T("Zona: ") .. ns.zoneName(t.zone) .. " · ") or "") .. T("Influencia por victorias y presencia de los últimos ") .. ns.Rules.TERRITORY_DAYS .. T(" días."),
+          string.format(T("Influencia: Alianza %s · Horda %s"), ns.Rules.num(ns.round(a, 1)), ns.Rules.num(ns.round(h, 1))),
+          total < need and string.format(T("|cffffd100Sin control: hacen falta %d de influencia entre las dos facciones (hay %s).|r"), need, ns.Rules.num(ns.round(total, 1)))
+            or (T("Controla: ") .. t.ownerText),
+          string.format(T("Minutos de presencia: Alianza %d · Horda %d"), t.presence.Alliance, t.presence.Horde),
+          T("Hace falta un ") .. math.floor(ns.Rules.CONTROL_SHARE * 100) .. T(" % de la influencia para controlarlo."),
+          T("Con más rango tu presencia y tus victorias pesan más (+") .. math.floor((ns.cfg("rankCtrl") or 0) * 100 + 0.5) .. T(" % por rango)."),
+          T("|cff999999Clic: abrir el mapa y marcar el punto|r") },
       }
     end
   elseif currentTab == "personal" then
     local P = ns.Personal
     local sm = P.summary()
     local ratio = sm.deaths > 0 and string.format("%.1f", sm.kills / sm.deaths) or (sm.kills > 0 and (sm.kills .. "/0") or "-")
-    data[#data + 1] = { wide = true, section = true, cols = { "|cffffd100Tus combates contra cualquier jugador (tenga o no el addon)|r" } }
-    data[#data + 1] = { wide = true, cols = { string.format("Asesinatos: |cff40ff40%d|r   Muertes: |cffff6060%d|r   Ratio: %s   Racha: %d (mejor %d)   Venganzas: %d",
+    data[#data + 1] = { wide = true, section = true, cols = { T("|cffffd100Tus combates contra cualquier jugador (tenga o no el addon)|r") } }
+    data[#data + 1] = { wide = true, cols = { string.format(T("Asesinatos: |cff40ff40%d|r   Muertes: |cffff6060%d|r   Ratio: %s   Racha: %d (mejor %d)   Venganzas: %d"),
       sm.kills, sm.deaths, ratio, sm.streak, sm.best, sm.revenges) } }
-    data[#data + 1] = { wide = true, cols = { string.format("Némesis: %s   ·   Víctima favorita: %s",
-      sm.nemesis and (sm.nemesis.char .. " (te ha matado " .. sm.nemesis.deaths .. ")") or "-",
+    data[#data + 1] = { wide = true, cols = { string.format(T("Némesis: %s   ·   Víctima favorita: %s"),
+      sm.nemesis and (sm.nemesis.char .. T(" (te ha matado ") .. sm.nemesis.deaths .. ")") or "-",
       sm.favorite and (sm.favorite.char .. " (" .. sm.favorite.kills .. ")") or "-") } }
     data[#data + 1] = { wide = true, cols = { P.sessionText() } }
-    data[#data + 1] = { wide = true, section = true, cols = { "|cffffd100Rivales|r  |cffaaaaaa(rojo = en tu lista de matar a la vista)|r" } }
+    data[#data + 1] = { wide = true, section = true, cols = { T("|cffffd100Rivales|r  |cffaaaaaa(rojo = en tu lista de matar a la vista)|r") } }
     local opps = {}
     local pdata = ns.Personal.data()
     for key, o in pairs(pdata.opp) do opps[#opps + 1] = { key = key, o = o } end
@@ -744,15 +848,15 @@ local function refreshMain()
       if not pdata.opp[key] then opps[#opps + 1] = { key = key, o = { char = k.char, kills = 0, deaths = 0, last = k.added } } end
     end
     table.sort(opps, function(a, b) return (a.o.last or 0) > (b.o.last or 0) end)
-    if #opps == 0 then data[#data + 1] = { wide = true, cols = { "Todavía no hay combates registrados." } } end
+    if #opps == 0 then data[#data + 1] = { wide = true, cols = { T("Todavía no hay combates registrados.") } } end
     for i = 1, math.min(#opps, 300) do
       local key, o = opps[i].key, opps[i].o
       local kos = ns.db.kos[key] ~= nil
       local name = kos and (ns.classIcon(o.class, 16) .. "|cffff4040" .. ns.fullName(o.char) .. "|r") or classColored(ns.fullName(o.char), o.class)
       data[#data + 1] = {
         cols = { name, ns.S(o.lvl), classColored(className(o.class), o.class, true), o.kills, o.deaths, ago(o.last) },
-        buttons = { false, kos and { "Quitar", function() P.kosRemove(key) end }
-          or { "Matar a la vista", function() P.kosAdd(o.char) end } },
+        buttons = { false, kos and { T("Quitar"), function() P.kosRemove(key) end }
+          or { T("Matar a la vista"), function() P.kosAdd(o.char) end } },
       }
     end
   end
@@ -770,13 +874,13 @@ local function refreshMain()
     main.info:Hide()
     if currentTab == "global" then UI.buildGlobalRows(res) end
     local L = currentTab == "global"
-      and { { "#", 40 }, { "Jugador", 140 }, { "Nv", 26 }, { "Servidor", 86 }, { "Puntos", 48 }, { "M/A/D", 54 }, { "", 46 } }
+      and { { "#", 40 }, { T("Jugador"), 140 }, { T("Nv"), 26 }, { T("Servidor"), 86 }, { T("Puntos"), 48 }, { T("M/A/D"), 54 }, { "", 46 } }
       or currentTab == "world"
-      and { { "#", 40 }, { "Jugador", 150 }, { "Nv", 26 }, { "Rango", 82 }, { "Puntos", 48 }, { "M/A/D", 54 }, { "", 46 } }
-      or { { "#", 40 }, { "Jugador", 160 }, { "Nv", 26 }, { "Puntos", 50 }, { "V/D", 48 }, { "Ratio", 42 }, { "", 56 } }
+      and { { "#", 40 }, { T("Jugador"), 150 }, { T("Nv"), 26 }, { T("Rango"), 82 }, { T("Puntos"), 48 }, { T("M/A/D"), 54 }, { "", 46 } }
+      or { { "#", 40 }, { T("Jugador"), 160 }, { T("Nv"), 26 }, { T("Puntos"), 50 }, { T("V/D"), 48 }, { T("Ratio"), 42 }, { "", 56 } }
     for _, fac in ipairs({ "Alliance", "Horde" }) do
       local rowsF = main.rankDual and main.rankDual[fac] or {}
-      if #rowsF == 0 then rowsF = { { cols = { "", currentTab == "global" and "|cff999999Aún no ha llegado nadie|r" or "|cff999999Nadie todavía|r" } } } end
+      if #rowsF == 0 then rowsF = { { cols = { "", currentTab == "global" and T("|cff999999Aún no ha llegado nadie|r") or T("|cff999999Nadie todavía|r") } } } end
       main.rankPanel[fac]:SetData(L, rowsF)
     end
     -- (pruebas) las dos columnas juntas
@@ -823,18 +927,18 @@ local function refreshMain()
   if UI.activeView then UI.hideTabContent() else main.toolbar:Show() end
   local a, h = res.factions.Alliance or { points = 0 }, res.factions.Horde or { points = 0 }
   if currentTab == "world" then
-    main.factions:SetText(string.format("Facciones:  %s %.0f  -  %.0f %s", FACTION.Alliance, a.points, h.points, FACTION.Horde))
+    main.factions:SetText(string.format(T("Facciones:  %s %.0f  -  %.0f %s"), FACTION.Alliance, a.points, h.points, FACTION.Horde))
   else
     main.factions:SetText("")
   end
   local mine = res.standings[me]
-  main.title:SetText("KODE PvP  ·  " .. (res.season and res.season.name or ""))
+  main.title:SetText(T("KODE PvP  ·  ") .. (res.season and res.season.name or ""))
   if ns.newestVersion or res.rulesOutdated then
-    main.warn:SetText("|cffff4040Hay una versión más nueva de KODE PvP" .. (ns.newestVersion and (" (" .. ns.newestVersion .. ")") or "") .. ". Actualiza para ver los puntos correctos.|r")
+    main.warn:SetText(T("|cffff4040Hay una versión más nueva de KODE PvP") .. (ns.newestVersion and (" (" .. ns.newestVersion .. ")") or "") .. T(". Actualiza para ver los puntos correctos.|r"))
   else
     main.warn:SetText("")
   end
-  main.status:SetText(string.format("Tus puntos: mundo |cffffd100%.1f|r · duelos |cffffd100%.1f|r   ·   " .. ns.coin() .. " |cffffd100%d|r   ·   Conectados con el addon: %d   ·   Registros: %d",
+  main.status:SetText(string.format(T("Tus puntos: mundo |cffffd100%.1f|r · duelos |cffffd100%.1f|r   ·   ") .. ns.coin() .. T(" |cffffd100%d|r   ·   Conectados con el addon: %d   ·   Registros: %d"),
     mine and mine.world.points or 0, mine and mine.duel.points or 0, ns.Economy and ns.Economy.balance() or 0,
     ns.Comm.activeCount(), ns.Ledger.count()))
 end
@@ -845,7 +949,7 @@ local MEDAL = { "|cffcd7f32", "|cffc0c0c0", "|cffffd700", "|cffa335ee", "|cffff8
 function UI.achCell(lvl, max, frac, v, nextG)
   local col = lvl > 0 and (MEDAL[math.min(lvl, #MEDAL)]) or "|cff777777"
   local bar = ns.texBar({ { frac, 255, 200, 40 }, { 1 - frac, 70, 70, 70 } }, 36, 8)
-  return col .. "Nv " .. lvl .. "|r " .. bar .. " |cffbbbbbb" .. (nextG and (v .. "/" .. nextG) or "máx") .. "|r"
+  return col .. T("Nv ") .. lvl .. "|r " .. bar .. T(" |cffbbbbbb") .. (nextG and (v .. "/" .. nextG) or T("máx")) .. "|r"
 end
 
 ---------------------------------------------------------------------------
@@ -862,8 +966,8 @@ end
 
 function UI.equipTitle(title)
   local ok, msg = ns.Economy.buy("atitle", nil, title or "")
-  if ok then ns.out(title and title ~= "" and ("Te pones el título |cffffd100" .. title .. "|r.") or "Te quitas el título.")
-  else ns.out("|cffff4040" .. (msg or "No se ha podido.") .. "|r") end
+  if ok then ns.out(title and title ~= "" and (T("Te pones el título |cffffd100") .. title .. "|r.") or T("Te quitas el título."))
+  else ns.out("|cffff4040" .. (msg or T("No se ha podido.")) .. "|r") end
 end
 
 function UI.buildAch(parent)
@@ -872,12 +976,12 @@ function UI.buildAch(parent)
   achPanel = p
   p.cur = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   p.cur:SetPoint("TOPLEFT", 4, -4)
-  p.clear = makeButton(p, "Quitar título", 110)
+  p.clear = makeButton(p, T("Quitar título"), 110)
   p.clear:SetPoint("LEFT", p.cur, "RIGHT", 12, 0)
   p.clear:SetScript("OnClick", function() UI.equipTitle("") end)
   p.hint = p:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   p.hint:SetPoint("TOPRIGHT", -4, -6)
-  p.hint:SetText("Pasa el ratón por un logro para ver todos sus niveles y títulos. Los de los demás, en su ficha.")
+  p.hint:SetText(T("Pasa el ratón por un logro para ver todos sus niveles y títulos. Los de los demás, en su ficha."))
   p.cells = {}
   return p
 end
@@ -903,7 +1007,7 @@ local function achCellFrame(i)
   c.bar = c:CreateTexture(nil, "ARTWORK", nil, 1); c.bar:SetTexture(W8); c.bar:SetHeight(8); c.bar:SetPoint("LEFT", c.barBg, "LEFT")
   c.prog = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); c.prog:SetPoint("LEFT", c.barBg, "RIGHT", 8, 0)
   c.prog:SetWidth(220); c.prog:SetJustifyH("LEFT"); if c.prog.SetWordWrap then c.prog:SetWordWrap(false) end
-  c.use = makeButton(c, "Usar título", 100, 22)
+  c.use = makeButton(c, T("Usar título"), 100, 22)
   c.use:SetPoint("TOPRIGHT", -6, -6)
   c:EnableMouse(true)
   c:SetScript("OnEnter", function(self)
@@ -923,7 +1027,7 @@ function UI.refreshAch(res)
   local th = ns.Theme.current()
   local bg = th.btn.bg
   local curTitle = ns.Economy.titleOf(me)
-  achPanel.cur:SetText("Tu título: " .. (curTitle and ("|cffffd100" .. curTitle .. "|r") or "|cff999999ninguno|r"))
+  achPanel.cur:SetText(T("Tu título: ") .. (curTitle and ("|cffffd100" .. curTitle .. "|r") or T("|cff999999ninguno|r")))
   achPanel.clear:SetEnabled(curTitle ~= nil)
   local a = res.ach and res.ach[me] or {}
   local defs = res.achDefs or {}
@@ -938,21 +1042,21 @@ function UI.refreshAch(res)
     c.icon:SetTexture(achIcon(d))
     c.icon:SetDesaturated(lvl == 0)
     c.name:SetText(d.name)
-    c.lvl:SetText(string.format("|cff%02x%02x%02xNivel %d|r / %d", mc[1] * 255, mc[2] * 255, mc[3] * 255, lvl, #d.tiers))
+    c.lvl:SetText(string.format(T("|cff%02x%02x%02xNivel %d|r / %d"), mc[1] * 255, mc[2] * 255, mc[3] * 255, lvl, #d.tiers))
     local best
     for t = lvl, 1, -1 do if d.titles and d.titles[t] and d.titles[t] ~= "" then best = d.titles[t]; break end end
-    c.title:SetText(best and ("Título: |cffffd100" .. best .. "|r") or "|cff999999Sin título todavía|r")
+    c.title:SetText(best and (T("Título: |cffffd100") .. best .. "|r") or T("|cff999999Sin título todavía|r"))
     c.barBg:SetVertexColor(0.15, 0.15, 0.15, 1)
     c.bar:SetVertexColor(1, 0.78, 0.15, 1)
     c.bar:SetWidth(math.max(1, 150 * math.max(0, math.min(1, frac))))
-    c.prog:SetText(nextG and string.format("%d / %d  ·  %s", v, nextG, string.format(d.text, nextG)) or ("|cff40ff40¡Completado!|r  " .. v))
-    c.use:SetText(best and best == curTitle and "En uso" or "Usar título")
+    c.prog:SetText(nextG and string.format("%d / %d  ·  %s", v, nextG, string.format(d.text, nextG)) or (T("|cff40ff40¡Completado!|r  ") .. v))
+    c.use:SetText(best and best == curTitle and T("En uso") or T("Usar título"))
     c.use:SetEnabled(best ~= nil and best ~= curTitle)
     c.use:SetScript("OnClick", function() if best then UI.equipTitle(best) end end)
     local tip = { d.name }
     for t, g in ipairs(d.tiers) do
       local tt = d.titles and d.titles[t]
-      tip[#tip + 1] = string.format("%sNivel %d: %s%s|r", t <= lvl and "|cff40ff40" or "|cff999999", t, string.format(d.text, g),
+      tip[#tip + 1] = string.format(T("%sNivel %d: %s%s|r"), t <= lvl and "|cff40ff40" or "|cff999999", t, string.format(d.text, g),
         (tt and tt ~= "") and ("  →  «" .. tt .. "»") or "")
     end
     c.tip = tip
@@ -965,115 +1069,122 @@ end
 -- Novedades: se muestran solas la primera vez que se abre una version nueva
 ---------------------------------------------------------------------------
 ns.CHANGELOG = {
+  { "1.0.2", {
+    T("Inglés por defecto y castellano como segunda opción: Opciones › Language / Idioma (se aplica al recargar). Los comandos también funcionan en inglés (/kpvp shop, territory, claim, layer...)."),
+    T("Comunidad pública: una para los reinos PvP y otra para los PvE, abierta a todos los que tienen KODE PvP, de cualquier servidor. Entra con un clic desde Comunidad. Sin dueño y con las reglas por defecto. Si te unes a una privada, sales de la pública."),
+    T("Listas: clic en el título de una columna para ordenar (otro clic, al revés; el tercero vuelve al orden original)."),
+    T("Enemigos: la zona de los enemigos matados sin addon sale donde estaba quien lo mató."),
+    T("Arreglado: al salir de una comunidad, a los demás no les llegaba el aviso de salida."),
+  } },
   { "1.0.1", {
-    "|cffff4040Arreglado:|r con los cambios del juego, al ver, señalar o tener de objetivo a un enemigo salía un error («secret boolean value») y el addon dejaba de detectar los asesinatos. Compatible con la 1.0.0.",
-    "La ficha abierta desde Territorio ya no se mezcla con las tarjetas de los puntos de control.",
-    "Enemigos: ahora sale la clase (icono y color) de los enemigos que han matado tus amigos, no solo de los tuyos.",
+    T("|cffff4040Arreglado:|r con los cambios del juego, al ver, señalar o tener de objetivo a un enemigo salía un error («secret boolean value») y el addon dejaba de detectar los asesinatos. Compatible con la 1.0.0."),
+    T("La ficha abierta desde Territorio ya no se mezcla con las tarjetas de los puntos de control."),
+    T("Enemigos: ahora sale la clase (icono y color) de los enemigos que han matado tus amigos, no solo de los tuyos."),
   } },
   { "1.0.0", {
-    "|cffff4040Primera versión pública (CurseForge). Los datos se reinician:|r el dueño crea de nuevo la comunidad y los demás se unen con el código nuevo. Todos tenéis que tener la 1.0.0.",
-    "Vencer a un medallista de su facción da más puntos (y monedas): +50 % el oro, +33 % la plata, +17 % el bronce.",
-    "La influencia de los puntos de control se pierde poco a poco: vale la mitad cada 48 h (configurable).",
-    "El punto de Trabalomas pasa a tierra (32, 47).",
-    "Las zonas se guardan por su número de mapa: cada uno las ve en el idioma de su juego.",
+    T("|cffff4040Primera versión pública (CurseForge). Los datos se reinician:|r el dueño crea de nuevo la comunidad y los demás se unen con el código nuevo. Todos tenéis que tener la 1.0.0."),
+    T("Vencer a un medallista de su facción da más puntos (y monedas): +50 % el oro, +33 % la plata, +17 % el bronce."),
+    T("La influencia de los puntos de control se pierde poco a poco: vale la mitad cada 48 h (configurable)."),
+    T("El punto de Trabalomas pasa a tierra (32, 47)."),
+    T("Las zonas se guardan por su número de mapa: cada uno las ve en el idioma de su juego."),
   } },
   { "0.17.7", {
-    "Mundo abierto, Duelos y Ranking global: sin el icono de clase repetido, punto verde para los conectados y «hace» en corto para el resto.",
-    "Opciones › Mensajes en el chat: las casillas de segundos ya no tapan el texto.",
-    "Logro Abusón con icono (antes salía un cuadro gris).",
+    T("Mundo abierto, Duelos y Ranking global: sin el icono de clase repetido, punto verde para los conectados y «hace» en corto para el resto."),
+    T("Opciones › Mensajes en el chat: las casillas de segundos ya no tapan el texto."),
+    T("Logro Abusón con icono (antes salía un cuadro gris)."),
   } },
   { "0.17.6", {
-    "Los cambios que alteran el recuento quedan para la versión de CurseForge (1.0.0), para que todas las 0.17 calculen lo mismo aunque alguien no actualice: sin extra por vencer a medallistas (las medallas se siguen viendo), sin pérdida de influencia en los puntos (el dueño puede activarla en Configuración), el punto de Trabalomas vuelve a su sitio de antes (el dueño puede moverlo arrastrándolo en el mapa) y las zonas se siguen guardando por su nombre.",
+    T("Los cambios que alteran el recuento quedan para la versión de CurseForge (1.0.0), para que todas las 0.17 calculen lo mismo aunque alguien no actualice: sin extra por vencer a medallistas (las medallas se siguen viendo), sin pérdida de influencia en los puntos (el dueño puede activarla en Configuración), el punto de Trabalomas vuelve a su sitio de antes (el dueño puede moverlo arrastrándolo en el mapa) y las zonas se siguen guardando por su nombre."),
   } },
   { "0.17.5", {
-    "Mundo abierto y Duelos en dos columnas fijas: Alianza a la izquierda y Horda a la derecha, con medallas de oro, plata y bronce para los 3 primeros de cada facción (también en Estadísticas).",
-    "Vencer a un medallista de su facción da más puntos (y por tanto más monedas): +50 % el oro, +33 % la plata, +17 % el bronce. El dueño lo cambia en Administrar › Configuración.",
-    "Nuevo «Ranking global»: todos los que tienen KODE PvP, sean o no de tu comunidad (PvP y PvE por separado, todos los servidores juntos). Cada uno publica un resumen firmado de sus números, sin BattleTag. Llega por un canal oculto común y cruza a la otra facción y a otros servidores a través de los amigos de Battle.net. Se puede dejar de salir en Opciones.",
-    "Zonas en tu idioma: las zonas se guardan por su número de mapa y cada uno las ve con el nombre de su juego (las antiguas se ven como estaban).",
-    "Enemigos vistos sin addon: en el mapa salen como posición aproximada (un círculo de unos 40 m, porque es donde estaba quien lo vio) y se actualizan cada 10 s mientras se les siga viendo. Las posiciones pasan delante de la sincronización.",
+    T("Mundo abierto y Duelos en dos columnas fijas: Alianza a la izquierda y Horda a la derecha, con medallas de oro, plata y bronce para los 3 primeros de cada facción (también en Estadísticas)."),
+    T("Vencer a un medallista de su facción da más puntos (y por tanto más monedas): +50 % el oro, +33 % la plata, +17 % el bronce. El dueño lo cambia en Administrar › Configuración."),
+    T("Nuevo «Ranking global»: todos los que tienen KODE PvP, sean o no de tu comunidad (PvP y PvE por separado, todos los servidores juntos). Cada uno publica un resumen firmado de sus números, sin BattleTag. Llega por un canal oculto común y cruza a la otra facción y a otros servidores a través de los amigos de Battle.net. Se puede dejar de salir en Opciones."),
+    T("Zonas en tu idioma: las zonas se guardan por su número de mapa y cada uno las ve con el nombre de su juego (las antiguas se ven como estaban)."),
+    T("Enemigos vistos sin addon: en el mapa salen como posición aproximada (un círculo de unos 40 m, porque es donde estaba quien lo vio) y se actualizan cada 10 s mientras se les siga viendo. Las posiciones pasan delante de la sincronización."),
   } },
   { "0.17.4", {
-    "KODE PvP se abre en el Resumen (si aún no estás en una comunidad, en Comunidad).",
-    "Resumen de toda la comunidad: recompensas activas, enemigos más buscados, quién está conectado y dónde, y puntos en disputa y rastreos. Cada recuadro lleva a su sección al hacer clic y los nombres abren la ficha.",
-    "Estadísticas: ahora también la actividad reciente, el estado y el marcador semanal (antes en el Resumen). Los nombres abren la ficha.",
-    "«Personal» pasa a ser «Ficha»: tu ficha, con los minutos en cada punto de control y, a la derecha, la lista de jugadores para ir de ficha en ficha. Tus rivales y la lista de matar a la vista, con el botón de abajo.",
-    "Territorio visual: marcador de puntos por facción, una tarjeta por punto con su barra hacia el control, filtros (mi mapa, con actividad, mi facción) y clic para verlo en el mapa.",
-    "La influencia de los puntos se va perdiendo: vale la mitad cada 48 h (el dueño lo cambia en Administrar › Configuración; 0 = sin pérdida).",
-    "El dueño y los administradores pueden arrastrar un punto de control en el mapa de su zona para moverlo (con confirmación).",
+    T("KODE PvP se abre en el Resumen (si aún no estás en una comunidad, en Comunidad)."),
+    T("Resumen de toda la comunidad: recompensas activas, enemigos más buscados, quién está conectado y dónde, y puntos en disputa y rastreos. Cada recuadro lleva a su sección al hacer clic y los nombres abren la ficha."),
+    T("Estadísticas: ahora también la actividad reciente, el estado y el marcador semanal (antes en el Resumen). Los nombres abren la ficha."),
+    T("«Personal» pasa a ser «Ficha»: tu ficha, con los minutos en cada punto de control y, a la derecha, la lista de jugadores para ir de ficha en ficha. Tus rivales y la lista de matar a la vista, con el botón de abajo."),
+    T("Territorio visual: marcador de puntos por facción, una tarjeta por punto con su barra hacia el control, filtros (mi mapa, con actividad, mi facción) y clic para verlo en el mapa."),
+    T("La influencia de los puntos se va perdiendo: vale la mitad cada 48 h (el dueño lo cambia en Administrar › Configuración; 0 = sin pérdida)."),
+    T("El dueño y los administradores pueden arrastrar un punto de control en el mapa de su zona para moverlo (con confirmación)."),
   } },
   { "0.17.3", {
-    "Mapa: los iconos de los puntos de control y de los jugadores salen en su sitio con cualquier zoom (antes se desplazaban hacia arriba a la izquierda). Iconos de los puntos más pequeños.",
-    "Al abrir el mapa del mundo, queda por encima de la ventana de KODE PvP.",
-    "Territorio: si un punto no llega al mínimo de influencia, la barra muestra cuánto falta (p. ej. 3 / 10) en vez de un 100 % engañoso. La columna «Últ. actividad» es la última vez que alguien sumó influencia.",
-    "El punto de Trabalomas estaba en el agua: ahora está en el camino del oeste (32, 47). Los nombres de los puntos salen del mapa del juego.",
-    "El tipo de reino (PvP/PvE) ya no se elige: lo marca el reino en el que juegas.",
-    "Opciones › Mensajes en el chat: activa o quita cada tipo de mensaje automático y elige cada cuántos segundos como mínimo. Modo silencioso para quitarlos todos.",
+    T("Mapa: los iconos de los puntos de control y de los jugadores salen en su sitio con cualquier zoom (antes se desplazaban hacia arriba a la izquierda). Iconos de los puntos más pequeños."),
+    T("Al abrir el mapa del mundo, queda por encima de la ventana de KODE PvP."),
+    T("Territorio: si un punto no llega al mínimo de influencia, la barra muestra cuánto falta (p. ej. 3 / 10) en vez de un 100 % engañoso. La columna «Últ. actividad» es la última vez que alguien sumó influencia."),
+    T("El punto de Trabalomas estaba en el agua: ahora está en el camino del oeste (32, 47). Los nombres de los puntos salen del mapa del juego."),
+    T("El tipo de reino (PvP/PvE) ya no se elige: lo marca el reino en el que juegas."),
+    T("Opciones › Mensajes en el chat: activa o quita cada tipo de mensaje automático y elige cada cuántos segundos como mínimo. Modo silencioso para quitarlos todos."),
   } },
   { "0.17.2", {
-    "Invitar a la comunidad: botón «Invitar» junto al código. Lista de amigos de Battle.net conectados, tu grupo y tu hermandad, o invita por nombre o a tu objetivo.",
-    "Si el invitado tiene KODE PvP le sale una ventana «¿Unirte?» y entra con un clic. Si no responde, te ofrece mandarle el código por susurro.",
+    T("Invitar a la comunidad: botón «Invitar» junto al código. Lista de amigos de Battle.net conectados, tu grupo y tu hermandad, o invita por nombre o a tu objetivo."),
+    T("Si el invitado tiene KODE PvP le sale una ventana «¿Unirte?» y entra con un clic. Si no responde, te ofrece mandarle el código por susurro."),
   } },
   { "0.17.1", {
-    "Código de la comunidad en una tarjeta grande con botón Copiar (luego Ctrl+C).",
-    "Las opciones elegidas se ven marcadas (fondo de color, borde dorado y una marca verde).",
-    "Corregido: la 0.17.0 daba a todas las comunidades el mismo código (KODE-AD99-9999). Si creaste una, vuelve a crearla.",
+    T("Código de la comunidad en una tarjeta grande con botón Copiar (luego Ctrl+C)."),
+    T("Las opciones elegidas se ven marcadas (fondo de color, borde dorado y una marca verde)."),
+    T("Corregido: la 0.17.0 daba a todas las comunidades el mismo código (KODE-AD99-9999). Si creaste una, vuelve a crearla."),
   } },
   { "0.17.0", {
-    "|cffff4040Datos reiniciados:|r esta versión empieza de cero. El dueño crea la comunidad de nuevo y los demás se unen con el código nuevo. Todos tenéis que tener la 0.17.",
-    "Seguridad: las acciones del dueño y de los administradores van firmadas con una llave digital que solo está en su PC. Nadie puede hacerse pasar por ellos, y el código de la comunidad sale de la llave del dueño.",
-    "Guarda una copia de la carpeta WTF: si el dueño pierde su llave (reinstalación u otro PC sin copiarla), no podrá administrar la comunidad.",
-    "Logros con premio: cada nivel da monedas (el nivel N paga N × 10, configurable) y aviso en el chat al subir de nivel.",
-    "Marcador semanal en el Resumen: los 3 mejores de la semana en mundo y duelos, y tu puesto.",
-    "Reclamaciones para todos: cada uno acepta o rechaza en el menú lo que dicen que le han vencido.",
-    "Ubicación: por defecto ya no se comparte con el enemigo (el dueño puede activarlo).",
-    "Más protección: se descartan mensajes rotos, textos con códigos de color o iconos y avalanchas de registros; la sincronización envía primero lo más reciente.",
-    "Incluye LibDataBroker: el lanzador de KODE PvP también sale en barras como Titan Panel o ChocolateBar.",
+    T("|cffff4040Datos reiniciados:|r esta versión empieza de cero. El dueño crea la comunidad de nuevo y los demás se unen con el código nuevo. Todos tenéis que tener la 0.17."),
+    T("Seguridad: las acciones del dueño y de los administradores van firmadas con una llave digital que solo está en su PC. Nadie puede hacerse pasar por ellos, y el código de la comunidad sale de la llave del dueño."),
+    T("Guarda una copia de la carpeta WTF: si el dueño pierde su llave (reinstalación u otro PC sin copiarla), no podrá administrar la comunidad."),
+    T("Logros con premio: cada nivel da monedas (el nivel N paga N × 10, configurable) y aviso en el chat al subir de nivel."),
+    T("Marcador semanal en el Resumen: los 3 mejores de la semana en mundo y duelos, y tu puesto."),
+    T("Reclamaciones para todos: cada uno acepta o rechaza en el menú lo que dicen que le han vencido."),
+    T("Ubicación: por defecto ya no se comparte con el enemigo (el dueño puede activarlo)."),
+    T("Más protección: se descartan mensajes rotos, textos con códigos de color o iconos y avalanchas de registros; la sincronización envía primero lo más reciente."),
+    T("Incluye LibDataBroker: el lanzador de KODE PvP también sale en barras como Titan Panel o ChocolateBar."),
   } },
-  { "0.16.8", { "Logro Trotamundos: ahora cuenta las zonas distintas en las que pasas al menos 5 minutos (3, 5, 10, 15 y 25 zonas)." } },
-  { "0.16.7", { "Quitada la misión diaria de pasar tiempo en mundo abierto: ahora todas son de PvP." } },
+  { "0.16.8", { T("Logro Trotamundos: ahora cuenta las zonas distintas en las que pasas al menos 5 minutos (3, 5, 10, 15 y 25 zonas).") } },
+  { "0.16.7", { T("Quitada la misión diaria de pasar tiempo en mundo abierto: ahora todas son de PvP.") } },
   { "0.16.6", {
-    "5 misiones diarias al día, más fáciles (cuántas y qué piden lo configura el dueño).",
-    "3 misiones de progreso que no caducan: Cazador incansable, Guardián del territorio y Azote del enemigo. Al completar una llega la siguiente, más difícil y con más premio.",
+    T("5 misiones diarias al día, más fáciles (cuántas y qué piden lo configura el dueño)."),
+    T("3 misiones de progreso que no caducan: Cazador incansable, Guardián del territorio y Azote del enemigo. Al completar una llega la siguiente, más difícil y con más premio."),
   } },
-  { "0.16.5", { "Al abrir KODE PvP (botón del minimapa o /kpvp) siempre se abre en Comunidad. El clic derecho ya no abre Reclamar victoria (está en el menú)." } },
-  { "0.16.4", { "El botón del minimapa usa el icono de KODE (la K de las monedas)." } },
+  { "0.16.5", { T("Al abrir KODE PvP (botón del minimapa o /kpvp) siempre se abre en Comunidad. El clic derecho ya no abre Reclamar victoria (está en el menú).") } },
+  { "0.16.4", { T("El botón del minimapa usa el icono de KODE (la K de las monedas).") } },
   { "0.16.3", {
-    "Botón del minimapa estándar (LibDBIcon) cuando otro addon trae la biblioteca, así lo reconocen los addons que ordenan los botones del minimapa.",
-    "KODE PvP también aparece en el compartimento de addons del minimapa, si tu juego lo tiene.",
+    T("Botón del minimapa estándar (LibDBIcon) cuando otro addon trae la biblioteca, así lo reconocen los addons que ordenan los botones del minimapa."),
+    T("KODE PvP también aparece en el compartimento de addons del minimapa, si tu juego lo tiene."),
   } },
   { "0.16.2", {
-    "Los jugadores (aliados, enemigos que puedes ver y rastreados) también salen en el mapa del continente y del mundo, como los puntos de control.",
+    T("Los jugadores (aliados, enemigos que puedes ver y rastreados) también salen en el mapa del continente y del mundo, como los puntos de control."),
   } },
   { "0.16.1", {
-    "Si hay un error, el addon te avisa y te dice a quién enviarlo: copia el diagnóstico (Ctrl+A, Ctrl+C) y pásaselo al administrador de tu comunidad.",
-    "El dueño decide en Comunidad si compartir la ubicación es obligatorio o si cada uno elige (Opciones › Mapa y radar).",
-    "La ficha separa lo que cuenta en la comunidad de lo personal.",
+    T("Si hay un error, el addon te avisa y te dice a quién enviarlo: copia el diagnóstico (Ctrl+A, Ctrl+C) y pásaselo al administrador de tu comunidad."),
+    T("El dueño decide en Comunidad si compartir la ubicación es obligatorio o si cada uno elige (Opciones › Mapa y radar)."),
+    T("La ficha separa lo que cuenta en la comunidad de lo personal."),
   } },
   { "0.16.0", {
-    "Comunidades: solo compartes datos con los jugadores de tu comunidad. Créala o únete con un código desde Comunidad (la primera pantalla).",
-    "El dueño elige quién ve el código, si los nuevos entran solos o con aprobación, y puede nombrar hasta 3 administradores.",
-    "Sin comunidad, KODE PvP funciona en modo personal y ese progreso se conserva.",
-    "Importante: todos tenéis que tener esta versión para veros; las anteriores ya no se sincronizan.",
+    T("Comunidades: solo compartes datos con los jugadores de tu comunidad. Créala o únete con un código desde Comunidad (la primera pantalla)."),
+    T("El dueño elige quién ve el código, si los nuevos entran solos o con aprobación, y puede nombrar hasta 3 administradores."),
+    T("Sin comunidad, KODE PvP funciona en modo personal y ese progreso se conserva."),
+    T("Importante: todos tenéis que tener esta versión para veros; las anteriores ya no se sincronizan."),
   } },
   { "0.15.0", {
-    "Novedades: esta pantalla. Sale sola la primera vez que abres una versión nueva.",
-    "Errores: si algo del addon falla, se guarda y aparece un botón rojo «Errores» abajo; abre el diagnóstico (Ctrl+A, Ctrl+C) para pasármelo.",
+    T("Novedades: esta pantalla. Sale sola la primera vez que abres una versión nueva."),
+    T("Errores: si algo del addon falla, se guarda y aparece un botón rojo «Errores» abajo; abre el diagnóstico (Ctrl+A, Ctrl+C) para pasármelo."),
   } },
-  { "0.14.1", { "Barra fija abajo con tus datos, la versión instalada y Sincronizar." } },
-  { "0.14.0", { "Todo en una sola ventana con menú plegable a la izquierda." } },
-  { "0.13.0", { "Logros con título por nivel: ponte el que quieras desde Logros.",
-    "Logros nuevos: Matagigantes, Vengador, Campeador, Abusón y Mercader." } },
-  { "0.12.0", { "Ficha de jugador más visual, filtro por facción y clic en un punto de control para verlo en el mapa.",
-    "Los puntos de control solo dan puntos con enemigos conectados." } },
-  { "0.11.0", { "Iconos de clase y estandartes, estadísticas por facción, tienda con iconos y moneda KODE." } },
-  { "0.10.0", { "Enemigos, ficha de cada jugador, avisos de muertes, puntos de control visibles en el mapa." } },
+  { "0.14.1", { T("Barra fija abajo con tus datos, la versión instalada y Sincronizar.") } },
+  { "0.14.0", { T("Todo en una sola ventana con menú plegable a la izquierda.") } },
+  { "0.13.0", { T("Logros con título por nivel: ponte el que quieras desde Logros."),
+    T("Logros nuevos: Matagigantes, Vengador, Campeador, Abusón y Mercader.") } },
+  { "0.12.0", { T("Ficha de jugador más visual, filtro por facción y clic en un punto de control para verlo en el mapa."),
+    T("Los puntos de control solo dan puntos con enemigos conectados.") } },
+  { "0.11.0", { T("Iconos de clase y estandartes, estadísticas por facción, tienda con iconos y moneda KODE.") } },
+  { "0.10.0", { T("Enemigos, ficha de cada jugador, avisos de muertes, puntos de control visibles en el mapa.") } },
 }
 
 local news
 function UI.openNews()
   if not ns.ready then return end
   if not news then
-    news = makeWindow("KodePvPNewsFrame", 900, 520, "Novedades de KODE PvP")
+    news = makeWindow("KodePvPNewsFrame", 900, 520, T("Novedades de KODE PvP"))
     news.text = news:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     news.text:SetPoint("TOPLEFT", 24, -50)
     news.text:SetWidth(840)
@@ -1084,11 +1195,11 @@ function UI.openNews()
   local L = {}
   for _, v in ipairs(ns.CHANGELOG) do
     local isNew = not seen or ns.cmpVersion(v[1], seen) > 0
-    L[#L + 1] = (isNew and "|cffffd100" or "|cffaaaaaa") .. "Versión " .. v[1] .. (isNew and "  |cff40ff40(nuevo para ti)|r" or "") .. "|r"
+    L[#L + 1] = (isNew and "|cffffd100" or "|cffaaaaaa") .. T("Versión ") .. v[1] .. (isNew and T("  |cff40ff40(nuevo para ti)|r") or "") .. "|r"
     for _, line in ipairs(v[2]) do L[#L + 1] = "   · " .. line end
     L[#L + 1] = " "
   end
-  news.text:SetText(table.concat(L, "\n"))
+  news.text:SetText(table.concat(L, T("\n")))
   news:Show()
 end
 
@@ -1105,15 +1216,21 @@ end
 ---------------------------------------------------------------------------
 -- Comunidad (pantalla principal): crear / unirse, o la comunidad a la que perteneces
 ---------------------------------------------------------------------------
+StaticPopupDialogs["KODEPVP_RELOAD_LANG"] = { -- (1.0.2)
+  text = "KODE PvP: reload the interface now to change the language?\n\n¿Recargar la interfaz ahora para cambiar el idioma?",
+  button1 = "Reload / Recargar", button2 = "Later / Luego",
+  OnAccept = function() if ReloadUI then ReloadUI() end end,
+  timeout = 0, whileDead = true, hideOnEscape = true,
+}
 StaticPopupDialogs["KODEPVP_LEAVE"] = {
-  text = "¿Salir de la comunidad %s?\n\nDejarás de compartir datos con ella. Tu progreso personal se conserva.",
-  button1 = "Salir", button2 = "Cancelar",
-  OnAccept = function() ns.Community.leave(); ns.out("Has salido de la comunidad.") end,
+  text = T("¿Salir de la comunidad %s?\n\nDejarás de compartir datos con ella. Tu progreso personal se conserva."),
+  button1 = T("Salir"), button2 = T("Cancelar"),
+  OnAccept = function() ns.Community.leave(); ns.out(T("Has salido de la comunidad.")) end,
   timeout = 0, whileDead = true, hideOnEscape = true,
 }
 StaticPopupDialogs["KODEPVP_KICK"] = {
-  text = "¿Expulsar a %s de la comunidad?",
-  button1 = "Expulsar", button2 = "Cancelar",
+  text = T("¿Expulsar a %s de la comunidad?"),
+  button1 = T("Expulsar"), button2 = T("Cancelar"),
   OnAccept = function(self, data) ns.Community.act("cmkick", data) end,
   timeout = 0, whileDead = true, hideOnEscape = true,
 }
@@ -1149,31 +1266,41 @@ function UI.buildCommunity(parent)
   -- Sin comunidad: crear o unirse
   p.none = CreateFrame("Frame", nil, p); p.none:SetAllPoints()
   local intro = fsx(p.none, "GameFontHighlight", 4, -4, 900)
-  intro:SetText("Con una comunidad compartes ranking, territorio, monedas, mapa y avisos solo con tus amigos. Quien no tenga el código no os ve, ni vosotros a él.")
+  intro:SetText(T("Con una comunidad compartes ranking, territorio, monedas, mapa y avisos solo con tus amigos. Quien no tenga el código no os ve, ni vosotros a él."))
   p.c1 = card(p.none, 0, -40, 455, 180)
-  local t1 = fsx(p.c1, "GameFontNormalLarge", 16, -14); t1:SetText("Crear una comunidad")
-  local d1 = fsx(p.c1, "GameFontHighlightSmall", 16, -40, 420); d1:SetText("Serás su dueño: podrás nombrar administradores, aceptar o expulsar miembros y elegir quién ve el código.")
-  local l1 = fsx(p.c1, "GameFontNormal", 16, -86); l1:SetText("Nombre:")
+  local t1 = fsx(p.c1, "GameFontNormalLarge", 16, -14); t1:SetText(T("Crear una comunidad"))
+  local d1 = fsx(p.c1, "GameFontHighlightSmall", 16, -40, 420); d1:SetText(T("Serás su dueño: podrás nombrar administradores, aceptar o expulsar miembros y elegir quién ve el código."))
+  local l1 = fsx(p.c1, "GameFontNormal", 16, -86); l1:SetText(T("Nombre:"))
   p.name = editBox(p.c1, 260); p.name:SetPoint("TOPLEFT", 80, -82)
-  p.create = makeButton(p.c1, "Crear comunidad", 160, 24); p.create:SetPoint("TOPLEFT", 16, -128)
+  p.create = makeButton(p.c1, T("Crear comunidad"), 160, 24); p.create:SetPoint("TOPLEFT", 16, -128)
   p.create:SetScript("OnClick", function()
     local ok, err = ns.Community.create(p.name:GetText())
-    if ok then ns.out("Comunidad creada. Pasa el código a tus amigos desde Comunidad.") else ns.out("|cffff4040" .. err .. "|r") end
+    if ok then ns.out(T("Comunidad creada. Pasa el código a tus amigos desde Comunidad.")) else ns.out("|cffff4040" .. err .. "|r") end
     p.name:ClearFocus()
   end)
   p.c2 = card(p.none, 475, -40, 455, 180)
-  local t2 = fsx(p.c2, "GameFontNormalLarge", 16, -14); t2:SetText("Unirme con un código")
-  local d2 = fsx(p.c2, "GameFontHighlightSmall", 16, -40, 420); d2:SetText("Pide el código a alguien de la comunidad. Si ahora no hay nadie conectado, se completará en cuanto coincidáis.")
-  local l2 = fsx(p.c2, "GameFontNormal", 16, -86); l2:SetText("Código:")
+  local t2 = fsx(p.c2, "GameFontNormalLarge", 16, -14); t2:SetText(T("Unirme con un código"))
+  local d2 = fsx(p.c2, "GameFontHighlightSmall", 16, -40, 420); d2:SetText(T("Pide el código a alguien de la comunidad. Si ahora no hay nadie conectado, se completará en cuanto coincidáis."))
+  local l2 = fsx(p.c2, "GameFontNormal", 16, -86); l2:SetText(T("Código:"))
   p.code = editBox(p.c2, 200); p.code:SetPoint("TOPLEFT", 80, -82)
-  p.join = makeButton(p.c2, "Unirme", 160, 24); p.join:SetPoint("TOPLEFT", 16, -128)
+  p.join = makeButton(p.c2, T("Unirme"), 160, 24); p.join:SetPoint("TOPLEFT", 16, -128)
   p.join:SetScript("OnClick", function()
     local ok, err = ns.Community.join(p.code:GetText())
-    if ok then ns.out("Te has unido. Sincronizando con la comunidad...") else ns.out("|cffff4040" .. err .. "|r") end
+    if ok then ns.out(T("Te has unido. Sincronizando con la comunidad...")) else ns.out("|cffff4040" .. err .. "|r") end
     p.code:ClearFocus()
   end)
-  local solo = fsx(p.none, "GameFontHighlight", 4, -240, 900)
-  solo:SetText("|cffffd100Modo personal|r: mientras no estés en una comunidad, KODE PvP funciona solo para ti (tus asesinatos y muertes, lista de matar a la vista, puntos, logros y título). Ese progreso personal se conserva aunque luego entres en una comunidad.")
+  -- (1.0.2) Comunidad publica: con todos los que tienen el addon en tu tipo de reino
+  p.c3 = card(p.none, 0, -232, 930, 92)
+  local t3 = fsx(p.c3, "GameFontNormalLarge", 16, -14); t3:SetText(T("Comunidad pública"))
+  p.pubDesc = fsx(p.c3, "GameFontHighlightSmall", 16, -40, 640)
+  p.pubDesc:SetText(T("¿No tienes con quién jugar? Únete a la comunidad abierta de tu tipo de reino: rankings, territorio, enemigos y radar con todos los que tienen KODE PvP, de cualquier servidor. Sin dueño y con las reglas por defecto. Puedes cambiar a una comunidad con tus amigos cuando quieras."))
+  p.pubJoin = makeButton(p.c3, T("Unirme a la pública"), 200, 26); p.pubJoin:SetPoint("RIGHT", p.c3, "RIGHT", -16, 0)
+  p.pubJoin:SetScript("OnClick", function()
+    local ok, err = ns.Community.joinPublic()
+    if ok then ns.out(T("Te has unido a la comunidad pública. Sincronizando...")) else ns.out("|cffff4040" .. err .. "|r") end
+  end)
+  local solo = fsx(p.none, "GameFontHighlight", 4, -338, 900)
+  solo:SetText(T("|cffffd100Modo personal|r: mientras no estés en una comunidad, KODE PvP funciona solo para ti (tus asesinatos y muertes, lista de matar a la vista, puntos, logros y título). Ese progreso personal se conserva aunque luego entres en una comunidad."))
 
   -- Con comunidad
   p.inside = CreateFrame("Frame", nil, p); p.inside:SetAllPoints()
@@ -1185,7 +1312,7 @@ function UI.buildCommunity(parent)
   -- deja a los addons escribir en el portapapeles: Copiar lo deja seleccionado y
   -- basta con Ctrl+C (se detecta y se confirma).
   p.codeCard = card(p.inside, 0, -68, 540, 70)
-  p.codeLbl = fsx(p.codeCard, "GameFontNormalSmall", 14, -9); p.codeLbl:SetText("CÓDIGO DE INVITACIÓN")
+  p.codeLbl = fsx(p.codeCard, "GameFontNormalSmall", 14, -9); p.codeLbl:SetText(T("CÓDIGO DE INVITACIÓN"))
   p.codeBig = fsx(p.codeCard, "GameFontNormalHuge", 14, -28)
   p.codeBox = editBox(p.codeCard, 230); p.codeBox:SetPoint("TOPLEFT", 18, -30); p.codeBox:Hide()
   p.codeBox:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
@@ -1193,77 +1320,77 @@ function UI.buildCommunity(parent)
   local function endCopy(done)
     p.codeBox:Hide(); p.codeBig:Show()
     if p.codeBox:HasFocus() then p.codeBox:ClearFocus() end
-    p.copyBtn:SetText(done and "¡Copiado!" or "Copiar")
-    p.codeHint:SetText(done and "|cff40ff40Ya puedes pegarlo con Ctrl+V donde quieras.|r" or p.codeHintText or "")
-    if done then C_Timer.After(3, function() if p.copyBtn then p.copyBtn:SetText("Copiar") end end) end
+    p.copyBtn:SetText(done and T("¡Copiado!") or T("Copiar"))
+    p.codeHint:SetText(done and T("|cff40ff40Ya puedes pegarlo con Ctrl+V donde quieras.|r") or p.codeHintText or "")
+    if done then C_Timer.After(3, function() if p.copyBtn then p.copyBtn:SetText(T("Copiar")) end end) end
   end
   p.codeBox:SetScript("OnKeyDown", function(self, key)
     if (key == "C" or key == "X") and IsControlKeyDown and IsControlKeyDown() then C_Timer.After(0.05, function() endCopy(true) end) end
   end)
   p.codeBox:SetScript("OnEscapePressed", function() endCopy(false) end)
   p.codeBox:SetScript("OnEditFocusLost", function() if p.codeBox:IsShown() then endCopy(false) end end)
-  p.copyBtn = makeButton(p.codeCard, "Copiar", 110, 26); p.copyBtn:SetPoint("TOPRIGHT", -14, -14)
+  p.copyBtn = makeButton(p.codeCard, T("Copiar"), 110, 26); p.copyBtn:SetPoint("TOPRIGHT", -14, -14)
   p.copyBtn:SetScript("OnClick", function()
     if not p.codeText then return end
     p.codeBig:Hide()
     p.codeBox:SetText(p.codeText); p.codeBox:Show(); p.codeBox:SetFocus(); p.codeBox:HighlightText()
-    p.codeHint:SetText("|cffffd100Pulsa Ctrl+C para copiarlo.|r")
+    p.codeHint:SetText(T("|cffffd100Pulsa Ctrl+C para copiarlo.|r"))
   end)
   -- Invitar (0.17.2): cambia la lista de miembros por la de jugadores a invitar
-  p.invBtn = makeButton(p.codeCard, "Invitar", 110, 26); p.invBtn:SetPoint("RIGHT", p.copyBtn, "LEFT", -8, 0)
+  p.invBtn = makeButton(p.codeCard, T("Invitar"), 110, 26); p.invBtn:SetPoint("RIGHT", p.copyBtn, "LEFT", -8, 0)
   p.invBtn:SetScript("OnClick", function()
     p.inviteMode = not p.inviteMode
     if ns.results then UI.refreshCommunity(ns.results) end
   end)
   p.invBar = CreateFrame("Frame", nil, p.inside)
   p.invBar:SetPoint("TOPLEFT", 0, -144); p.invBar:SetSize(930, 26); p.invBar:Hide()
-  local il = fsx(p.invBar, "GameFontNormal", 4, -5); il:SetText("Invitar por nombre:")
+  local il = fsx(p.invBar, "GameFontNormal", 4, -5); il:SetText(T("Invitar por nombre:"))
   p.invName = editBox(p.invBar, 220); p.invName:SetPoint("TOPLEFT", 150, -2)
   local function inviteTyped()
     local c = ns.Community.candidateByName(p.invName:GetText())
-    if not c then ns.out("Escribe el nombre del personaje (y el apellido o reino si hace falta).") return end
+    if not c then ns.out(T("Escribe el nombre del personaje (y el apellido o reino si hace falta).")) return end
     local ok, err = ns.Community.invite(c)
-    ns.out(ok and ("Invitación enviada a " .. c.label .. "...") or ("|cffff4040" .. tostring(err) .. "|r"))
+    ns.out(ok and (T("Invitación enviada a ") .. c.label .. "...") or ("|cffff4040" .. tostring(err) .. "|r"))
     if ok then p.invName:SetText(""); p.invName:ClearFocus() end
   end
   p.invName:SetScript("OnEnterPressed", inviteTyped)
-  p.invGo = makeButton(p.invBar, "Invitar", 80, 22); p.invGo:SetPoint("LEFT", p.invName, "RIGHT", 8, 0)
+  p.invGo = makeButton(p.invBar, T("Invitar"), 80, 22); p.invGo:SetPoint("LEFT", p.invName, "RIGHT", 8, 0)
   p.invGo:SetScript("OnClick", inviteTyped)
-  p.invTarget = makeButton(p.invBar, "Invitar a mi objetivo", 150, 22); p.invTarget:SetPoint("LEFT", p.invGo, "RIGHT", 8, 0)
+  p.invTarget = makeButton(p.invBar, T("Invitar a mi objetivo"), 150, 22); p.invTarget:SetPoint("LEFT", p.invGo, "RIGHT", 8, 0)
   p.invTarget:SetScript("OnClick", function()
     local okP, isP = ns.try(UnitIsPlayer, "target")
     local okN, name, realm = ns.try(UnitName, "target")
-    if not (okP and ns.isTrue(isP) and okN and name) or ns.isSecret(name) then ns.out("Selecciona primero a un jugador.") return end
+    if not (okP and ns.isTrue(isP) and okN and name) or ns.isSecret(name) then ns.out(T("Selecciona primero a un jugador.")) return end
     realm = ns.S(realm)
     local ok, err = ns.Community.invite(ns.Community.candidateByName(realm ~= "" and (name .. "-" .. realm) or name))
-    ns.out(ok and ("Invitación enviada a " .. ns.S(name) .. "...") or ("|cffff4040" .. tostring(err) .. "|r"))
+    ns.out(ok and (T("Invitación enviada a ") .. ns.S(name) .. "...") or ("|cffff4040" .. tostring(err) .. "|r"))
   end)
   p.invHelp = fsx(p.invBar, "GameFontDisableSmall", 0, 0, 300)
   p.invHelp:ClearAllPoints(); p.invHelp:SetPoint("LEFT", p.invTarget, "RIGHT", 12, 0)
-  p.invHelp:SetText("Si tiene KODE PvP le sale una ventana para unirse; si no, te ofrezco mandarle el código.")
+  p.invHelp:SetText(T("Si tiene KODE PvP le sale una ventana para unirse; si no, te ofrezco mandarle el código."))
   p.codeHint = fsx(p.codeCard, "GameFontHighlightSmall", 0, 0, 250)
   p.codeHint:ClearAllPoints(); p.codeHint:SetPoint("TOPRIGHT", -14, -46); p.codeHint:SetJustifyH("RIGHT")
   -- Ajustes (solo el dueno), en su propia tarjeta
   p.setCard = card(p.inside, 552, -68, 378, 70)
-  p.setLbl1 = fsx(p.inside, "GameFontNormalSmall", 562, -78); p.setLbl1:SetText("Ven y comparten el código:")
-  p.shareAll = makeButton(p.inside, "Todos", 70, 20); p.shareAll:SetPoint("TOPLEFT", 740, -74)
-  p.shareAdm = makeButton(p.inside, "Administradores", 110, 20); p.shareAdm:SetPoint("LEFT", p.shareAll, "RIGHT", 4, 0)
-  p.setLbl2 = fsx(p.inside, "GameFontNormalSmall", 562, -100); p.setLbl2:SetText("Nuevos miembros:")
-  p.apprOff = makeButton(p.inside, "Entran solos", 86, 20); p.apprOff:SetPoint("TOPLEFT", 740, -96)
-  p.apprOn = makeButton(p.inside, "Con aprobación", 94, 20); p.apprOn:SetPoint("LEFT", p.apprOff, "RIGHT", 4, 0)
+  p.setLbl1 = fsx(p.inside, "GameFontNormalSmall", 562, -78); p.setLbl1:SetText(T("Ven y comparten el código:"))
+  p.shareAll = makeButton(p.inside, T("Todos"), 70, 20); p.shareAll:SetPoint("TOPLEFT", 740, -74)
+  p.shareAdm = makeButton(p.inside, T("Administradores"), 110, 20); p.shareAdm:SetPoint("LEFT", p.shareAll, "RIGHT", 4, 0)
+  p.setLbl2 = fsx(p.inside, "GameFontNormalSmall", 562, -100); p.setLbl2:SetText(T("Nuevos miembros:"))
+  p.apprOff = makeButton(p.inside, T("Entran solos"), 86, 20); p.apprOff:SetPoint("TOPLEFT", 740, -96)
+  p.apprOn = makeButton(p.inside, T("Con aprobación"), 94, 20); p.apprOn:SetPoint("LEFT", p.apprOff, "RIGHT", 4, 0)
   p.shareAll:SetScript("OnClick", function() ns.Community.act("cmset", "share", "all") end)
   p.shareAdm:SetScript("OnClick", function() ns.Community.act("cmset", "share", "admins") end)
   p.apprOff:SetScript("OnClick", function() ns.Community.act("cmset", "approval", "0") end)
   p.apprOn:SetScript("OnClick", function() ns.Community.act("cmset", "approval", "1") end)
-  p.setLbl3 = fsx(p.inside, "GameFontNormalSmall", 562, -122); p.setLbl3:SetText("Ubicación de los miembros:")
-  p.posOn = makeButton(p.inside, "Obligatoria", 86, 20); p.posOn:SetPoint("TOPLEFT", 740, -118)
-  p.posOff = makeButton(p.inside, "Cada uno elige", 94, 20); p.posOff:SetPoint("LEFT", p.posOn, "RIGHT", 4, 0)
-  p.posOn:SetScript("OnClick", function() if ns.Admin then ns.Admin.act("cfg", { value = "posForce:1" }) end end)
-  p.posOff:SetScript("OnClick", function() if ns.Admin then ns.Admin.act("cfg", { value = "posForce:0" }) end end)
+  p.setLbl3 = fsx(p.inside, "GameFontNormalSmall", 562, -122); p.setLbl3:SetText(T("Ubicación de los miembros:"))
+  p.posOn = makeButton(p.inside, T("Obligatoria"), 86, 20); p.posOn:SetPoint("TOPLEFT", 740, -118)
+  p.posOff = makeButton(p.inside, T("Cada uno elige"), 94, 20); p.posOff:SetPoint("LEFT", p.posOn, "RIGHT", 4, 0)
+  p.posOn:SetScript("OnClick", function() if ns.Admin then ns.Admin.act("cfg", { value = T("posForce:1") }) end end)
+  p.posOff:SetScript("OnClick", function() if ns.Admin then ns.Admin.act("cfg", { value = T("posForce:0") }) end end)
   p.status = fsx(p.inside, "GameFontNormalSmall", 4, -142, 900)
   p.list = CreateList(p.inside, 930, 270, { rowH = 22, font = "GameFontHighlight", headFont = "GameFontNormal", stretch = true })
   p.list.header:SetPoint("TOPLEFT", 0, -156)
-  p.leave = makeButton(p.inside, "Salir de la comunidad", 170, 22)
+  p.leave = makeButton(p.inside, T("Salir de la comunidad"), 170, 22)
   p.leave:SetPoint("BOTTOMLEFT", 0, 0)
   p.leave:SetScript("OnClick", function()
     local st = ns.results and ns.results.community
@@ -1279,7 +1406,8 @@ function UI.refreshCommunity(res)
   local Cm = ns.Community
   local th = ns.Theme.current()
   local bg = th.btn.bg
-  for _, c in ipairs({ comm.c1, comm.c2, comm.head, comm.codeCard, comm.setCard }) do c.bg:SetColorTexture(bg[1], bg[2], bg[3], 0.55) end
+  for _, c in ipairs({ comm.c1, comm.c2, comm.c3, comm.head, comm.codeCard, comm.setCard }) do c.bg:SetColorTexture(bg[1], bg[2], bg[3], 0.55) end
+  comm.pubJoin:SetText(ns.me.rt == "pve" and T("Unirme a la pública PvE") or T("Unirme a la pública PvP"))
   local cid = Cm.id()
   comm.none:SetShown(not cid)
   comm.inside:SetShown(cid ~= nil)
@@ -1289,10 +1417,10 @@ function UI.refreshCommunity(res)
   local myRole = Cm.roleOf(me, st)
   local n = 0
   for _ in pairs(st.members or {}) do n = n + 1 end
-  comm.cname:SetText(st.name or "|cff999999Conectando con la comunidad...|r")
-  comm.cinfo:SetText(string.format("Reino %s  ·  %d miembro(s)%s", ns.me.rt == "pve" and "PvE" or "PvP", n,
-    st.created and ("  ·  creada el " .. UI.fmtDate(st.created)) or ""))
-  comm.role:SetText(myRole and ("Tu rol: |cffffd100" .. Cm.ROLE_NAME[myRole] .. "|r") or "")
+  comm.cname:SetText(st.name or T("|cff999999Conectando con la comunidad...|r"))
+  comm.cinfo:SetText(string.format(T("%sReino %s  ·  %d miembro(s)%s"), st.public and T("Abierta a todos  ·  ") or "", ns.me.rt == "pve" and "PvE" or "PvP", n,
+    st.created and (T("  ·  creada el ") .. UI.fmtDate(st.created)) or ""))
+  comm.role:SetText(myRole and (T("Tu rol: |cffffd100") .. Cm.ROLE_NAME[myRole] .. "|r") or "")
   -- Codigo
   local code = Cm.format(cid)
   comm.codeText = code
@@ -1301,19 +1429,23 @@ function UI.refreshCommunity(res)
   comm.copyBtn:SetShown(see)
   comm.invBtn:SetShown(see)
   if not see then comm.inviteMode = false end
-  comm.invBtn:SetText(comm.inviteMode and "Ver miembros" or "Invitar")
+  comm.invBtn:SetText(comm.inviteMode and T("Ver miembros") or T("Invitar"))
   ns.Theme.select(comm.invBtn, comm.inviteMode == true)
   comm.invBar:SetShown(comm.inviteMode == true)
   comm.list.header:ClearAllPoints()
   comm.list.header:SetPoint("TOPLEFT", 0, comm.inviteMode and -178 or -156)
-  if see then
+  if st.public then
     comm.codeBig:SetText("|cffffd100" .. code .. "|r")
-    comm.codeHintText = "Pásaselo a tus amigos para que se unan."
-    if not copying and comm.copyBtn:GetText() ~= "¡Copiado!" then comm.codeHint:SetText(comm.codeHintText) end
+    comm.codeHintText = T("Comunidad abierta: cualquiera con KODE PvP puede unirse desde Comunidad. Invita a tus amigos con el botón.")
+    if not copying and comm.copyBtn:GetText() ~= T("¡Copiado!") then comm.codeHint:SetText(comm.codeHintText) end
+  elseif see then
+    comm.codeBig:SetText("|cffffd100" .. code .. "|r")
+    comm.codeHintText = T("Pásaselo a tus amigos para que se unan.")
+    if not copying and comm.copyBtn:GetText() ~= T("¡Copiado!") then comm.codeHint:SetText(comm.codeHintText) end
   else
     comm.codeBox:Hide(); comm.codeBig:Show()
     comm.codeBig:SetText("|cff777777KODE-····-····|r")
-    comm.codeHint:SetText("|cff999999El código solo lo ven los administradores.|r")
+    comm.codeHint:SetText(T("|cff999999El código solo lo ven los administradores.|r"))
   end
   -- Ajustes del dueno
   local owner = myRole == "owner"
@@ -1324,9 +1456,11 @@ function UI.refreshCommunity(res)
     ns.Theme.select(comm.apprOff, st.settings.approval ~= "1"); ns.Theme.select(comm.apprOn, st.settings.approval == "1")
   end
   if myRole == "pending" then
-    comm.status:SetText("|cffffd100Esperando a que un administrador te acepte.|r")
+    comm.status:SetText(T("|cffffd100Esperando a que un administrador te acepte.|r"))
+  elseif st.public then
+    comm.status:SetText(T("|cff999999Comunidad pública: sin dueño ni administradores, con las reglas por defecto. Para jugar con tus propias reglas, crea una comunidad con tus amigos.|r"))
   elseif not st.owner then
-    comm.status:SetText("|cff999999Todavía no hay datos de esta comunidad: se completarán al coincidir con alguien de ella.|r")
+    comm.status:SetText(T("|cff999999Todavía no hay datos de esta comunidad: se completarán al coincidir con alguien de ella.|r"))
   else
     comm.status:SetText("")
   end
@@ -1334,35 +1468,35 @@ function UI.refreshCommunity(res)
   if comm.inviteMode then
     comm.status:SetText("")
     local STATE = {
-      sent = "|cffffd100Enviada...|r", ok = "|cff40ff40Le ha llegado|r", busy = "|cffff6060En otra comunidad|r",
-      same = "|cff40ff40Ya es miembro|r", noaddon = "|cff999999Sin respuesta|r",
+      sent = T("|cffffd100Enviada...|r"), ok = T("|cff40ff40Le ha llegado|r"), busy = T("|cffff6060En otra comunidad|r"),
+      same = T("|cff40ff40Ya es miembro|r"), noaddon = T("|cff999999Sin respuesta|r"),
     }
     local data, groups = {}, {}
     for _, c in ipairs(Cm.candidates()) do
       groups[c.origin] = groups[c.origin] or {}
       table.insert(groups[c.origin], c)
     end
-    for _, origin in ipairs({ "Amigo de Battle.net", "Grupo", "Hermandad" }) do
+    for _, origin in ipairs({ T("Amigo de Battle.net"), T("Grupo"), T("Hermandad") }) do
       local list = groups[origin]
-      data[#data + 1] = { wide = true, section = true, cols = { "|cffffd100" .. (origin == "Amigo de Battle.net" and "Amigos de Battle.net conectados" or origin) .. "|r" } }
+      data[#data + 1] = { wide = true, section = true, cols = { "|cffffd100" .. (origin == T("Amigo de Battle.net") and T("Amigos de Battle.net conectados") or origin) .. "|r" } }
       if not list then
-        data[#data + 1] = { cols = { "|cff999999Nadie a quien invitar|r" } }
+        data[#data + 1] = { cols = { T("|cff999999Nadie a quien invitar|r") } }
       else
         table.sort(list, function(a, b) return a.label < b.label end)
         for _, c in ipairs(list) do
           local cand = c
           local st = c.inv and STATE[c.inv.state] or ""
-          local btns = { { c.inv and "Reenviar" or "Invitar", function()
+          local btns = { { c.inv and T("Reenviar") or T("Invitar"), function()
             local ok, err = Cm.invite(cand)
-            ns.out(ok and ("Invitación enviada a " .. cand.label .. "...") or ("|cffff4040" .. tostring(err) .. "|r"))
+            ns.out(ok and (T("Invitación enviada a ") .. cand.label .. "...") or ("|cffff4040" .. tostring(err) .. "|r"))
           end } }
-          if c.inv and c.inv.state == "noaddon" then btns[2] = { "Susurrar código", function() Cm.whisper(cand) end } end
-          data[#data + 1] = { cols = { c.label .. (c.sub and ("  |cff999999" .. c.sub .. "|r") or ""), "", st, "" }, buttons = btns }
+          if c.inv and c.inv.state == "noaddon" then btns[2] = { T("Susurrar código"), function() Cm.whisper(cand) end } end
+          data[#data + 1] = { cols = { c.label .. (c.sub and (T("  |cff999999") .. c.sub .. "|r") or ""), "", st, "" }, buttons = btns }
         end
       end
     end
-    comm.list:SetData({ { "Jugador", 330 }, { "", 110 }, { "Invitación", 130 }, { "", 130 }, { "", 210 } }, data)
-    comm.leaveHint:SetText("Los jugadores que ya son de la comunidad no salen en la lista.")
+    comm.list:SetData({ { T("Jugador"), 330 }, { "", 110 }, { T("Invitación"), 130 }, { "", 130 }, { "", 210 } }, data)
+    comm.leaveHint:SetText(T("Los jugadores que ya son de la comunidad no salen en la lista."))
     return
   end
   -- Miembros y solicitudes
@@ -1370,22 +1504,22 @@ function UI.refreshCommunity(res)
   local function person(tag)
     local p = ns.db.players[tag] or {}
     local char = p.char or (res.chars and nil)
-    return classColored(char and ns.fullName(char) or ns.short(tag), p.class) .. "  |cff999999" .. ns.short(tag) .. "|r", p
+    return classColored(char and ns.fullName(char) or ns.short(tag), p.class) .. T("  |cff999999") .. ns.short(tag) .. "|r", p
   end
   local data = {}
   local pend = {}
   for tag, ts in pairs(st.pending or {}) do pend[#pend + 1] = { tag = tag, ts = ts } end
   table.sort(pend, function(a, b) return a.ts < b.ts end)
   if #pend > 0 and canMod then
-    data[#data + 1] = { wide = true, section = true, cols = { "|cffffd100Solicitudes para entrar|r" } }
+    data[#data + 1] = { wide = true, section = true, cols = { T("|cffffd100Solicitudes para entrar|r") } }
     for _, e in ipairs(pend) do
       local name, p = person(e.tag)
       local tag = e.tag
-      data[#data + 1] = { cols = { name, FACTION[p.fac] or "", "|cffffd100Pendiente|r", ago(e.ts) },
-        buttons = { { "Aceptar", function() Cm.act("cmapprove", tag) end }, { "Rechazar", function() Cm.act("cmkick", tag) end } } }
+      data[#data + 1] = { cols = { name, FACTION[p.fac] or "", T("|cffffd100Pendiente|r"), ago(e.ts) },
+        buttons = { { T("Aceptar"), function() Cm.act("cmapprove", tag) end }, { T("Rechazar"), function() Cm.act("cmkick", tag) end } } }
     end
   end
-  data[#data + 1] = { wide = true, section = true, cols = { "|cffffd100Miembros|r" } }
+  data[#data + 1] = { wide = true, section = true, cols = { T("|cffffd100Miembros|r") } }
   local mem = {}
   for tag, ts in pairs(st.members or {}) do mem[#mem + 1] = { tag = tag, ts = ts, role = Cm.roleOf(tag, st) } end
   local ORDER = { owner = 1, admin = 2, member = 3 }
@@ -1399,26 +1533,26 @@ function UI.refreshCommunity(res)
     local online = tag == me or ns.Comm.isOnline(tag)
     local btn1, btn2 = false, false
     if tag ~= me and owner and e.role ~= "owner" then
-      btn1 = e.role == "admin" and { "Quitar admin", function() Cm.act("cmadmin", tag, "0") end }
-        or { "Hacer admin", function() Cm.act("cmadmin", tag, "1") end }
+      btn1 = e.role == "admin" and { T("Quitar admin"), function() Cm.act("cmadmin", tag, "0") end }
+        or { T("Hacer admin"), function() Cm.act("cmadmin", tag, "1") end }
     end
     if tag ~= me and canMod and e.role ~= "owner" and (e.role ~= "admin" or owner) then
-      btn2 = { "Expulsar", function() StaticPopup_Show("KODEPVP_KICK", ns.short(tag), nil, tag) end }
+      btn2 = { T("Expulsar"), function() StaticPopup_Show("KODEPVP_KICK", ns.short(tag), nil, tag) end }
     end
     data[#data + 1] = {
       selected = tag == me,
       cols = { name, FACTION[p.fac] or "", (e.role == "owner" and "|cffffd100" or (e.role == "admin" and "|cff40c0ff" or "")) .. Cm.ROLE_NAME[e.role] .. "|r",
-        online and "|cff40ff40Conectado|r" or ("|cff999999" .. ago(p.seen) .. "|r") },
-      tooltip = { ns.short(tag), "Miembro desde el " .. UI.fmtDate(e.ts), "|cff999999Clic: ver su ficha|r" },
+        online and T("|cff40ff40Conectado|r") or ("|cff999999" .. ago(p.seen) .. "|r") },
+      tooltip = { ns.short(tag), T("Miembro desde el ") .. UI.fmtDate(e.ts), T("|cff999999Clic: ver su ficha|r") },
       onClick = function() ns.Dash.openPlayer(tag) end,
       buttons = { btn1, btn2 },
     }
   end
-  comm.list:SetData({ { "Miembro", 330 }, { "Facción", 110 }, { "Rol", 130 }, { "Estado", 130 }, { "", 210 } }, data)
+  comm.list:SetData({ { T("Miembro"), 330 }, { T("Facción"), 110 }, { T("Rol"), 130 }, { T("Estado"), 130 }, { "", 210 } }, data)
   local admins = 0
   for _ in pairs(st.admins or {}) do admins = admins + 1 end
-  comm.leaveHint:SetText(owner and string.format("Administradores: %d de %d. Pueden aceptar y expulsar miembros, gestionar puntos de control, misiones y reclamaciones.", admins, Cm.MAX_ADMINS)
-    or "Tu progreso personal se conserva si sales.")
+  comm.leaveHint:SetText(owner and string.format(T("Administradores: %d de %d. Pueden aceptar y expulsar miembros, gestionar puntos de control, misiones y reclamaciones."), admins, Cm.MAX_ADMINS)
+    or T("Tu progreso personal se conserva si sales."))
 end
 
 -- Abre el mapa en un punto de control y lo marca (si el juego lo permite)
@@ -1438,7 +1572,7 @@ function UI.openPointMap(cp)
       if marked and C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, true) end
     end
   end
-  ns.out(string.format("Punto de control |cffffd100%s|r%s", cp.name or "?", marked and " marcado en el mapa." or "."))
+  ns.out(string.format(T("Punto de control |cffffd100%s|r%s"), cp.name or "?", marked and T(" marcado en el mapa.") or "."))
 end
 
 -- (0.17.5) Filas del ranking global: los resumenes firmados que han llegado (Global.lua)
@@ -1461,12 +1595,12 @@ function UI.buildGlobalRows(res)
         cols = { medal .. pos, classColored(ns.fullName(e.char), e.class), ns.S(e.lvl),
           "|cffbbbbbb" .. ns.S(e.realm):gsub("^CAMWOW ", "") .. "|r", string.format("%.1f", e.wp or 0),
           (e.wk or 0) .. "/" .. (e.wa or 0) .. "/" .. (e.wd or 0), age },
-        tooltip = { ns.fullName(e.char) .. (mine and "  |cffffd100(tú)|r" or ""), "Servidor: " .. ns.S(e.realm),
-          string.format("Mundo abierto: %s puntos · %d muertes · %d asistencias · %d derrotas", ns.Rules.num(e.wp or 0), e.wk or 0, e.wa or 0, e.wd or 0),
-          string.format("Duelos: %s puntos · %d ganados · %d perdidos", ns.Rules.num(e.dp or 0), e.dw or 0, e.dl or 0),
-          (e.pk or 0) > 0 and string.format("Contra cualquiera (declarado): %d asesinatos / %d muertes", e.pk or 0, e.pd or 0) or nil,
-          "Actualizado " .. ago(e.ts) .. (e.season ~= "" and (" · " .. e.season .. " de su comunidad") or ""),
-          "|cff999999Datos publicados y firmados por el propio jugador.|r" },
+        tooltip = { ns.fullName(e.char) .. (mine and T("  |cffffd100(tú)|r") or ""), T("Servidor: ") .. ns.S(e.realm),
+          string.format(T("Mundo abierto: %s puntos · %d muertes · %d asistencias · %d derrotas"), ns.Rules.num(e.wp or 0), e.wk or 0, e.wa or 0, e.wd or 0),
+          string.format(T("Duelos: %s puntos · %d ganados · %d perdidos"), ns.Rules.num(e.dp or 0), e.dw or 0, e.dl or 0),
+          (e.pk or 0) > 0 and string.format(T("Contra cualquiera (declarado): %d asesinatos / %d muertes"), e.pk or 0, e.pd or 0) or nil,
+          T("Actualizado ") .. ago(e.ts) .. (e.season ~= "" and (" · " .. e.season .. T(" de su comunidad")) or ""),
+          T("|cff999999Datos publicados y firmados por el propio jugador.|r") },
       })
     end
   end
@@ -1490,31 +1624,31 @@ local SIDE_W, CONTENT_W, MAIN_H, FOOT_H = 172, 958, 624, 26
 local buildMain
 local MENU = {
   { head = "PvP" },
-  { "community", "Comunidad", "Interface\\Icons\\INV_Misc_Head_Human_01" },
-  { "dash", "Resumen", "Interface\\Icons\\INV_Misc_Note_01" },
-  { "stats", "Estadísticas", "Interface\\Icons\\INV_Misc_Book_09" },
-  { "world", "Mundo abierto", "Interface\\Icons\\Ability_DualWield" },
-  { "duel", "Duelos", "Interface\\Icons\\Ability_Parry" },
-  { "global", "Ranking global", "Interface\\Icons\\INV_Misc_Spyglass_02" },
-  { "enemies", "Enemigos", "Interface\\Icons\\Ability_BackStab" },
-  { "ach", "Logros", "Interface\\Icons\\INV_Scroll_03" },
-  { "history", "Historial", "Interface\\Icons\\INV_Misc_Spyglass_03" },
-  { "territory", "Territorio", "Interface\\Icons\\INV_Misc_Map_01" },
-  { "ficha", "Ficha", "CLASS" }, -- (0.17.4) tu ficha de jugador (antes "Personal")
-  { "pending", "Reclamaciones", "Interface\\Icons\\INV_Misc_PocketWatch_01" }, -- cada uno responde las suyas
-  { head = "Economía" },
-  { "shop:items", "Tienda", "Interface\\Icons\\INV_Misc_Bag_10" },
-  { "shop:missions", "Misiones", "Interface\\Icons\\INV_Scroll_01" },
-  { "shop:bounties", "Recompensas", "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01" },
-  { "shop:log", "Movimientos", "COIN" },
-  { head = "KODE PvP" },
-  { "claim", "Reclamar victoria", "Interface\\Icons\\Ability_Warrior_BattleShout" },
-  { "hall", "Salón de la fama", "Interface\\Icons\\INV_Misc_Head_Dragon_01" },
-  { "share", "Compartir", "Interface\\Icons\\INV_Misc_Horn_01" },
-  { "opts", "Opciones", "Interface\\Icons\\INV_Misc_Gear_01" },
-  { "news", "Novedades", "Interface\\Icons\\INV_Scroll_02" },
-  { "info", "Info", "Interface\\Icons\\INV_Misc_QuestionMark" },
-  { "admin", "Administrar", "Interface\\Icons\\INV_Misc_Key_03", admin = true },
+  { "community", T("Comunidad"), "Interface\\Icons\\INV_Misc_Head_Human_01" },
+  { "dash", T("Resumen"), "Interface\\Icons\\INV_Misc_Note_01" },
+  { "stats", T("Estadísticas"), "Interface\\Icons\\INV_Misc_Book_09" },
+  { "world", T("Mundo abierto"), "Interface\\Icons\\Ability_DualWield" },
+  { "duel", T("Duelos"), "Interface\\Icons\\Ability_Parry" },
+  { "global", T("Ranking global"), "Interface\\Icons\\INV_Misc_Spyglass_02" },
+  { "enemies", T("Enemigos"), "Interface\\Icons\\Ability_BackStab" },
+  { "ach", T("Logros"), "Interface\\Icons\\INV_Scroll_03" },
+  { "history", T("Historial"), "Interface\\Icons\\INV_Misc_Spyglass_03" },
+  { "territory", T("Territorio"), "Interface\\Icons\\INV_Misc_Map_01" },
+  { "ficha", T("Ficha"), "CLASS" }, -- (0.17.4) tu ficha de jugador (antes "Personal")
+  { "pending", T("Reclamaciones"), "Interface\\Icons\\INV_Misc_PocketWatch_01" }, -- cada uno responde las suyas
+  { head = T("Economía") },
+  { T("shop:items"), T("Tienda"), "Interface\\Icons\\INV_Misc_Bag_10" },
+  { T("shop:missions"), T("Misiones"), "Interface\\Icons\\INV_Scroll_01" },
+  { T("shop:bounties"), T("Recompensas"), "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01" },
+  { T("shop:log"), T("Movimientos"), "COIN" },
+  { head = T("KODE PvP") },
+  { "claim", T("Reclamar victoria"), "Interface\\Icons\\Ability_Warrior_BattleShout" },
+  { "hall", T("Salón de la fama"), "Interface\\Icons\\INV_Misc_Head_Dragon_01" },
+  { "share", T("Compartir"), "Interface\\Icons\\INV_Misc_Horn_01" },
+  { "opts", T("Opciones"), "Interface\\Icons\\INV_Misc_Gear_01" },
+  { "news", T("Novedades"), "Interface\\Icons\\INV_Scroll_02" },
+  { "info", T("Info"), "Interface\\Icons\\INV_Misc_QuestionMark" },
+  { "admin", T("Administrar"), "Interface\\Icons\\INV_Misc_Key_03", admin = true },
 }
 local TITLE_OF = {}
 for _, m in ipairs(MENU) do if m[1] then TITLE_OF[m[1]] = m[2] end end
@@ -1583,7 +1717,7 @@ end
 
 function UI.embedWindow(name, w, h, title)
   if not main then buildMain() end
-  local sf = CreateFrame("ScrollFrame", nil, main.content, "UIPanelScrollFrameTemplate")
+  local sf = CreateFrame("ScrollFrame", nil, main.content, T("UIPanelScrollFrameTemplate"))
   sf:SetPoint("TOPLEFT", 0, 0)
   sf:SetPoint("BOTTOMRIGHT", -26, 0)
   local f = CreateFrame("Frame", name, sf)
@@ -1618,7 +1752,7 @@ function UI.updateMenu(res)
     it.sel:SetColorTexture(acc[1], acc[2], acc[3], sel and 0.35 or 0)
     it.mark:SetColorTexture(acc[1], acc[2], acc[3], sel and 1 or 0)
     local label = it.label
-    if it.id == "pending" and res and #res.toAnswer > 0 then label = label .. " |cffff4040(" .. #res.toAnswer .. ")|r" end
+    if it.id == "pending" and res and #res.toAnswer > 0 then label = label .. T(" |cffff4040(") .. #res.toAnswer .. T(")|r") end
     it.text:SetText(label)
     it.text:SetTextColor(sel and 1 or 0.9, sel and 0.95 or 0.85, sel and 0.7 or 0.75)
   end
@@ -1626,9 +1760,9 @@ function UI.updateMenu(res)
   local th2 = th.btn.bg
   main.sideBg:SetColorTexture(th2[1] * 0.6, th2[2] * 0.6, th2[3] * 0.6, 0.6)
   main.footBg:SetColorTexture(th2[1] * 0.6, th2[2] * 0.6, th2[3] * 0.6, 0.6)
-  main.version:SetText("KODE PvP v" .. ns.S(ns.VERSION))
+  main.version:SetText(T("KODE PvP v") .. ns.S(ns.VERSION))
   local ne = ns.newErrors or 0
-  main.errBtn:SetText("|cffff4040Errores: " .. ne .. "|r")
+  main.errBtn:SetText(T("|cffff4040Errores: ") .. ne .. "|r")
   main.errBtn:SetShown(ne > 0)
 end
 
@@ -1662,7 +1796,7 @@ local function layoutMain()
 end
 
 function buildMain()
-  main = makeWindow("KodePvPFrame", 14 + SIDE_W + 10 + CONTENT_W + 14, MAIN_H, "KODE PvP")
+  main = makeWindow("KodePvPFrame", 14 + SIDE_W + 10 + CONTENT_W + 14, MAIN_H, T("KODE PvP"))
   UI._main = main -- (1.0.1) para las pruebas
   -- (0.17.3) Con el mapa del mundo abierto, la ventana baja de capa para que el
   -- mapa quede por encima; al cerrarlo vuelve a su sitio
@@ -1690,7 +1824,7 @@ function buildMain()
   end)
   main.menuTitle = main.side:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   main.menuTitle:SetPoint("TOPLEFT", 8, -6)
-  main.menuTitle:SetText("MENÚ")
+  main.menuTitle:SetText(T("MENÚ"))
   main.menuFrame = CreateFrame("Frame", nil, main.side)
   main.menuFrame:SetPoint("TOPLEFT", 0, -26)
   main.menuFrame:SetPoint("RIGHT", 0, 0)
@@ -1739,10 +1873,10 @@ function buildMain()
   main.footer:SetHeight(FOOT_H)
   main.footBg = main.footer:CreateTexture(nil, "BACKGROUND")
   main.footBg:SetAllPoints()
-  local sync = makeButton(main.footer, "Sincronizar", 110, 20)
+  local sync = makeButton(main.footer, T("Sincronizar"), 110, 20)
   sync:SetPoint("RIGHT", -4, 0)
-  sync:SetScript("OnClick", function() ns.Comm.helloAll(); ns.out("Sincronizando...") end)
-  main.errBtn = makeButton(main.footer, "Errores", 96, 20)
+  sync:SetScript("OnClick", function() ns.Comm.helloAll(); ns.out(T("Sincronizando...")) end)
+  main.errBtn = makeButton(main.footer, T("Errores"), 96, 20)
   main.errBtn:SetPoint("RIGHT", sync, "LEFT", -6, 0)
   main.errBtn:SetScript("OnClick", function() UI.showReport() end)
   main.errBtn:Hide()
@@ -1772,20 +1906,20 @@ function buildMain()
   main.viewTitle:SetPoint("LEFT", 4, 0)
   main.factions = main.toolbar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   main.factions:SetPoint("LEFT", main.viewTitle, "RIGHT", 16, 0)
-  main.fOn = makeButton(main.toolbar, "Conectados", 92, 20)
+  main.fOn = makeButton(main.toolbar, T("Conectados"), 92, 20)
   main.fOn:SetPoint("RIGHT", -4, 0)
   main.fOn:SetScript("OnClick", function() ns.db.settings.onlineOnly = true; refreshMain() end)
-  main.fAll = makeButton(main.toolbar, "Todos", 70, 20)
+  main.fAll = makeButton(main.toolbar, T("Todos"), 70, 20)
   main.fAll:SetPoint("RIGHT", main.fOn, "LEFT", -4, 0)
   main.fAll:SetScript("OnClick", function() ns.db.settings.onlineOnly = false; refreshMain() end)
   main.fLabel = main.toolbar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   main.fLabel:SetPoint("RIGHT", main.fAll, "LEFT", -6, 0)
-  main.fLabel:SetText("Mostrar:")
+  main.fLabel:SetText(T("Mostrar:"))
   main.fAll:HookScript("OnShow", function() main.fLabel:Show() end)
   main.fAll:HookScript("OnHide", function() main.fLabel:Hide() end)
   main.fFac = {}
   local prevF
-  for _, k in ipairs({ { "Horde", "Horda" }, { "Alliance", "Alianza" }, { "both", "Ambas" } }) do
+  for _, k in ipairs({ { "Horde", T("Horda") }, { "Alliance", T("Alianza") }, { "both", T("Ambas") } }) do
     local b = makeButton(main.toolbar, (k[1] == "both" and "" or ns.facIcon(k[1], 12)) .. k[2], 72, 20)
     if not prevF then b:SetPoint("RIGHT", main.fLabel, "LEFT", -12, 0) else b:SetPoint("RIGHT", prevF, "LEFT", -4, 0) end
     b:SetScript("OnClick", function() ns.db.settings.facFilter = k[1] ~= "both" and k[1] or nil; refreshMain() end)
@@ -1794,6 +1928,7 @@ function buildMain()
   end
 
   list = CreateList(main.content, 930, 470, { rowH = 22, font = "GameFontHighlight", headFont = "GameFontNormal", stretch = true })
+  UI._list = list -- (1.0.2) para las pruebas
   list.header:SetPoint("TOPLEFT", 0, -32)
 
   -- Resumen, estadisticas y logros
@@ -1825,7 +1960,7 @@ function buildMain()
   main.commPanel:SetPoint("TOPLEFT", 0, -32)
 
   -- Informacion: texto con desplazamiento
-  main.info = CreateFrame("ScrollFrame", nil, main.content, "UIPanelScrollFrameTemplate")
+  main.info = CreateFrame("ScrollFrame", nil, main.content, T("UIPanelScrollFrameTemplate"))
   main.info:SetPoint("TOPLEFT", 0, -34)
   main.info:SetPoint("BOTTOMRIGHT", -26, 0)
   main.infoChild = CreateFrame("Frame", nil, main.info)
@@ -1847,7 +1982,7 @@ function buildMain()
 end
 
 function UI.toggle()
-  if not ns.ready then ns.out("Todavía cargando..."); return end
+  if not ns.ready then ns.out(T("Todavía cargando...")); return end
   if not main then buildMain() end
   if main:IsShown() then
     main:Hide()
@@ -1872,19 +2007,19 @@ end
 ---------------------------------------------------------------------------
 function UI.vote(claimId, verdict, note)
   ns.Ledger.create("V", { claim = claimId, verdict = verdict, char = ns.me.char, lvl = ns.me.lvl, note = note })
-  ns.out(verdict == "A" and "Victoria aceptada." or "Victoria rechazada. Queda en disputa.")
+  ns.out(verdict == "A" and T("Victoria aceptada.") or T("Victoria rechazada. Queda en disputa."))
 end
 
 StaticPopupDialogs["KODEPVP_REJECT"] = {
-  text = "¿Por qué rechazas la victoria de %s?",
-  button1 = "Rechazar",
-  button2 = "Cancelar",
+  text = T("¿Por qué rechazas la victoria de %s?"),
+  button1 = T("Rechazar"),
+  button2 = T("Cancelar"),
   hasEditBox = true,
   maxLetters = 80,
   OnAccept = function(self, data)
     local eb = self.editBox or self.EditBox or (self.GetEditBox and self:GetEditBox())
     local note = eb and eb:GetText() or ""
-    if note == "" then note = "sin motivo" end
+    if note == "" then note = T("sin motivo") end
     UI.vote(data, "R", note)
   end,
   EditBoxOnEnterPressed = function(self)
@@ -1954,12 +2089,12 @@ local function refreshClaim()
   local data = {}
   for _, c in ipairs(claimCandidates()) do
     data[#data + 1] = {
-      cols = { ns.short(c.tag), classColored(c.char and ns.fullName(c.char) or "?", c.class), ns.S(c.lvl), c.recent and ("|cff40ff40visto " .. ago(c.recent) .. "|r") or ago(c.seen) },
+      cols = { ns.short(c.tag), classColored(c.char and ns.fullName(c.char) or "?", c.class), ns.S(c.lvl), c.recent and (T("|cff40ff40visto ") .. ago(c.recent) .. "|r") or ago(c.seen) },
       selected = claimSel and claimSel.tag == c.tag,
       onClick = function() claimSel = c; refreshClaim() end,
     }
   end
-  claimList:SetData({ { "Jugador", 110 }, { "Personaje", 150 }, { "Nv", 35 }, { "Visto", 105 } }, data)
+  claimList:SetData({ { T("Jugador"), 110 }, { T("Personaje"), 150 }, { T("Nv"), 35 }, { T("Visto"), 105 } }, data)
   claimFrame.ok:SetEnabled(claimSel ~= nil)
 end
 
@@ -1970,18 +2105,18 @@ function UI.claimTarget()
   if not s then return false end
   local name = ns.fullName(s.char)
   if s.fac == "" or s.fac == ns.me.fac then
-    ns.out("|cffff6060No puedes reclamar sobre " .. name .. ": solo jugadores de la otra facción.|r")
+    ns.out(T("|cffff6060No puedes reclamar sobre ") .. name .. T(": solo jugadores de la otra facción.|r"))
     return true
   end
   local res = ns.results
   local tag = res and res.tagOf(s.char)
   if not tag or tag == ns.me.tag then
-    ns.out("|cffff6060" .. name .. " no tiene KODE PvP: no se puede reclamar.|r")
+    ns.out("|cffff6060" .. name .. T(" no tiene KODE PvP: no se puede reclamar.|r"))
     return true
   end
   for _, c in ipairs(res.myClaims or {}) do
     if c.victim == tag and ns.now() - c.claim.ts < 600 and c.status ~= "void" then
-      ns.out("Ya has reclamado una victoria sobre " .. name .. " hace menos de 10 minutos.")
+      ns.out(T("Ya has reclamado una victoria sobre ") .. name .. T(" hace menos de 10 minutos."))
       return true
     end
   end
@@ -1989,7 +2124,7 @@ function UI.claimTarget()
     vtag = tag, vchar = s.char, vlvl = s.lvl, how = "world",
     char = ns.me.char, lvl = ns.me.lvl, fac = ns.me.fac,
   })
-  ns.out("Reclamación enviada contra |cffffff00" .. name .. "|r (" .. ns.short(tag) .. "). Le llegará en cuanto coincidáis conectados.")
+  ns.out(T("Reclamación enviada contra |cffffff00") .. name .. "|r (" .. ns.short(tag) .. T("). Le llegará en cuanto coincidáis conectados."))
   return true
 end
 
@@ -1998,14 +2133,14 @@ function UI.openClaim()
   -- Con un jugador de objetivo se reclama directamente sobre el
   if UI.claimTarget() then return end
   if not claimFrame then
-    claimFrame = makeWindow("KodePvPClaimFrame", 460, 410, "Reclamar victoria en mundo abierto", "DIALOG")
+    claimFrame = makeWindow("KodePvPClaimFrame", 460, 410, T("Reclamar victoria en mundo abierto"), "DIALOG")
     local info = claimFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     info:SetPoint("TOP", 0, -42)
     info:SetWidth(400)
-    info:SetText("Solo jugadores de la otra facción, y solo si el juego no lo ha detectado.\nConsejo: con el enemigo de objetivo se reclama directamente.\nEl vencido podrá aceptarlo o rechazarlo; si no responde en 24 h, cuenta.")
+    info:SetText(T("Solo jugadores de la otra facción, y solo si el juego no lo ha detectado.\nConsejo: con el enemigo de objetivo se reclama directamente.\nEl vencido podrá aceptarlo o rechazarlo; si no responde en 24 h, cuenta."))
     claimList = CreateList(claimFrame, 400, 230)
     claimList.header:SetPoint("TOPLEFT", 22, -86)
-    claimFrame.ok = makeButton(claimFrame, "Reclamar", 120)
+    claimFrame.ok = makeButton(claimFrame, T("Reclamar"), 120)
     claimFrame.ok:SetPoint("BOTTOMRIGHT", claimFrame, "BOTTOM", -4, 18)
     claimFrame.ok:SetScript("OnClick", function()
       if not claimSel then return end
@@ -2013,10 +2148,10 @@ function UI.openClaim()
         vtag = claimSel.tag, vchar = claimSel.char, vlvl = claimSel.lvl, how = "world",
         char = ns.me.char, lvl = ns.me.lvl, fac = ns.me.fac,
       })
-      ns.out("Reclamación enviada contra |cffffff00" .. ns.short(claimSel.tag) .. "|r. Le llegará en cuanto coincidáis conectados.")
+      ns.out(T("Reclamación enviada contra |cffffff00") .. ns.short(claimSel.tag) .. T("|r. Le llegará en cuanto coincidáis conectados."))
       claimFrame:Hide()
     end)
-    local cancel = makeButton(claimFrame, "Cancelar", 120)
+    local cancel = makeButton(claimFrame, T("Cancelar"), 120)
     cancel:SetPoint("BOTTOMLEFT", claimFrame, "BOTTOM", 4, 18)
     cancel:SetScript("OnClick", function() claimFrame:Hide() end)
     claimFrame:SetScript("OnShow", refreshClaim)
@@ -2078,17 +2213,17 @@ end
 
 -- Contenido del tooltip del boton (propio o de LibDBIcon)
 local function minimapTooltip(tt)
-  tt:AddLine("KODE PvP")
+  tt:AddLine(T("KODE PvP"))
   local res = ns.results
   if res then
     local mine = res.standings[ns.me.tag]
     tt:AddLine(ns.Rules.rankOf(mine and mine.world.points or 0), 1, 0.82, 0)
-    tt:AddLine(string.format("Mundo abierto: %.1f puntos", mine and mine.world.points or 0), 1, 1, 1)
-    tt:AddLine(string.format("Duelos: %.1f puntos", mine and mine.duel.points or 0), 1, 1, 1)
-    tt:AddLine(string.format("Monedas: %d", ns.Economy and ns.Economy.balance() or 0), 1, 0.82, 0)
-    if #res.toAnswer > 0 then tt:AddLine(#res.toAnswer .. " reclamación(es) por responder", 1, 0.82, 0) end
+    tt:AddLine(string.format(T("Mundo abierto: %.1f puntos"), mine and mine.world.points or 0), 1, 1, 1)
+    tt:AddLine(string.format(T("Duelos: %.1f puntos"), mine and mine.duel.points or 0), 1, 1, 1)
+    tt:AddLine(string.format(T("Monedas: %d"), ns.Economy and ns.Economy.balance() or 0), 1, 0.82, 0)
+    if #res.toAnswer > 0 then tt:AddLine(#res.toAnswer .. T(" reclamación(es) por responder"), 1, 0.82, 0) end
   end
-  tt:AddLine("Clic: abrir o cerrar KODE PvP", 0.7, 0.7, 0.7)
+  tt:AddLine(T("Clic: abrir o cerrar KODE PvP"), 0.7, 0.7, 0.7)
 end
 
 -- Clic en el boton del minimapa: abre (o cierra) KODE PvP en la pantalla Comunidad
@@ -2103,12 +2238,12 @@ end
 local function tryLibDBIcon()
   local LS = _G.LibStub
   if type(LS) ~= "table" and type(LS) ~= "function" then return false end
-  local okA, ldb = pcall(LS, "LibDataBroker-1.1", true)
+  local okA, ldb = pcall(LS, T("LibDataBroker-1.1"), true)
   if not (okA and ldb) then return false end
   local obj = UI.ldbObject
   if not obj then
     local okO, o = pcall(ldb.NewDataObject, ldb, "KodePvP", {
-      type = "launcher", text = "KODE PvP", icon = ns.COIN_TEX,
+      type = "launcher", text = T("KODE PvP"), icon = ns.COIN_TEX,
       OnClick = function(_, btn) minimapClick(btn) end,
       OnTooltipShow = function(tt) minimapTooltip(tt) end,
     })
@@ -2116,7 +2251,7 @@ local function tryLibDBIcon()
     UI.ldbObject = o
     obj = o
   end
-  local okB, icon = pcall(LS, "LibDBIcon-1.0", true)
+  local okB, icon = pcall(LS, T("LibDBIcon-1.0"), true)
   if not (okB and icon) then return false end
   local st = ns.db.settings
   st.ldbIcon = st.ldbIcon or { hide = st.hideMinimap == true }
@@ -2183,47 +2318,47 @@ local function buildReport()
   local function add(s) L[#L + 1] = s end
   local me = ns.me
   local to = ns.errorReportTo and ns.errorReportTo()
-  add(">> Copia todo este texto (Ctrl+A y Ctrl+C) y " .. (to and ("envíaselo a " .. to .. ", el administrador de tu comunidad, por Battle.net o Discord.") or "guárdalo para revisarlo."))
+  add(T(">> Copia todo este texto (Ctrl+A y Ctrl+C) y ") .. (to and (T("envíaselo a ") .. to .. T(", el administrador de tu comunidad, por Battle.net o Discord.")) or T("guárdalo para revisarlo.")))
   add("")
-  add("KODE PvP " .. ns.VERSION .. " (protocolo " .. ns.PROTO .. ", reglas " .. ns.RULES .. ")")
-  add("Yo: " .. ns.S(me.tag) .. " | " .. ns.S(me.char) .. " nivel " .. ns.S(me.lvl) .. " " .. ns.S(me.class) .. " " .. ns.S(me.fac))
+  add(T("KODE PvP ") .. ns.VERSION .. T(" (protocolo ") .. ns.PROTO .. T(", reglas ") .. ns.RULES .. ")")
+  add(T("Yo: ") .. ns.S(me.tag) .. " | " .. ns.S(me.char) .. T(" nivel ") .. ns.S(me.lvl) .. " " .. ns.S(me.class) .. " " .. ns.S(me.fac))
   local friends = ns.Comm.friends()
   local names = {}
   for _, f in ipairs(friends) do names[#names + 1] = f.char end
-  add("Amigos de Battle.net en Forever: " .. #friends .. " (" .. table.concat(names, ", ") .. ")")
+  add(T("Amigos de Battle.net en Forever: ") .. #friends .. " (" .. table.concat(names, ", ") .. ")")
   local peers = {}
-  for id, p in pairs(ns.Comm.peers) do peers[#peers + 1] = p.tag .. " (bnet, " .. ago(p.last) .. ")" end
+  for id, p in pairs(ns.Comm.peers) do peers[#peers + 1] = p.tag .. T(" (bnet, ") .. ago(p.last) .. ")" end
   for tag, p in pairs(ns.Comm.bpeers) do peers[#peers + 1] = tag .. " (" .. (p.via == "CH" and "canal" or "hermandad") .. ", " .. ago(p.last) .. ")" end
-  add("Canal oculto: " .. (ns.Comm.channelId() and ("unido (" .. ns.Comm.channelId() .. ")") or "no"))
-  add("Con el addon: " .. table.concat(peers, ", "))
-  add("Registros: " .. ns.Ledger.count() .. " | Vector: " .. ns.Ledger.vvString())
-  add("Historial de posicion: " .. #ns.db.pos .. " muestras | Muertes locales: " .. #ns.db.localDeaths)
-  if ns.missingEvents then add("Eventos inexistentes: " .. table.concat(ns.missingEvents, ", ")) end
+  add(T("Canal oculto: ") .. (ns.Comm.channelId() and (T("unido (") .. ns.Comm.channelId() .. ")") or "no"))
+  add(T("Con el addon: ") .. table.concat(peers, ", "))
+  add(T("Registros: ") .. ns.Ledger.count() .. T(" | Vector: ") .. ns.Ledger.vvString())
+  add(T("Historial de posicion: ") .. #ns.db.pos .. T(" muestras | Muertes locales: ") .. #ns.db.localDeaths)
+  if ns.missingEvents then add(T("Eventos inexistentes: ") .. table.concat(ns.missingEvents, ", ")) end
   local res = ns.results
   if res then
-    add("Victorias: " .. #res.victories .. " | Por responder: " .. #res.toAnswer)
+    add(T("Victorias: ") .. #res.victories .. T(" | Por responder: ") .. #res.toAnswer)
     for _, s in ipairs(res.rankWorld) do
-      add(string.format("  %s mundo %.1f pts %dV %dD | duelos %.1f pts %dV %dD", s.tag,
+      add(string.format(T("  %s mundo %.1f pts %dV %dD | duelos %.1f pts %dV %dD"), s.tag,
         s.world.points, s.world.wins, s.world.losses, s.duel.points, s.duel.wins, s.duel.losses))
     end
   end
   add("")
-  add("== ERRORES (" .. #(ns.db.errors or {}) .. ") ==")
+  add(T("== ERRORES (") .. #(ns.db.errors or {}) .. ") ==")
   for _, e in ipairs(ns.db.errors or {}) do
-    add(string.format("[%s] v%s x%d  %s", date("%d/%m %H:%M", e.ts or 0), ns.S(e.ver), e.count or 1, ns.S(e.msg)))
-    if e.stack then add("    " .. e.stack:gsub("\n", "\n    ")) end
+    add(string.format(T("[%s] v%s x%d  %s"), date("%d/%m %H:%M", e.ts or 0), ns.S(e.ver), e.count or 1, ns.S(e.msg)))
+    if e.stack then add("    " .. e.stack:gsub(T("\n"), T("\n    "))) end
   end
-  if #(ns.db.errors or {}) == 0 then add("Ninguno.") end
+  if #(ns.db.errors or {}) == 0 then add(T("Ninguno.")) end
   add("")
-  add("== REGISTRO ==")
+  add(T("== REGISTRO =="))
   for _, line in ipairs(ns.db.debug) do add(line) end
-  return table.concat(L, "\n")
+  return table.concat(L, T("\n"))
 end
 
 function UI.showReport()
   if not report then
-    report = makeWindow("KodePvPReportFrame", 700, 460, "KODE PvP - Diagnóstico (Ctrl+A, Ctrl+C)", "DIALOG")
-    local sf = CreateFrame("ScrollFrame", nil, report, "UIPanelScrollFrameTemplate")
+    report = makeWindow("KodePvPReportFrame", 700, 460, T("KODE PvP - Diagnóstico (Ctrl+A, Ctrl+C)"), "DIALOG")
+    local sf = CreateFrame("ScrollFrame", nil, report, T("UIPanelScrollFrameTemplate"))
     sf:SetPoint("TOPLEFT", 18, -44)
     sf:SetPoint("BOTTOMRIGHT", -36, 20)
     local eb = CreateFrame("EditBox", nil, sf)
@@ -2252,10 +2387,10 @@ local shareFrame
 function UI.openShare()
   if not ns.ready then return end
   if not shareFrame then
-    shareFrame = makeWindow("KodePvPShareFrame", 560, 230, "Compartir mis estadísticas", "DIALOG")
+    shareFrame = makeWindow("KodePvPShareFrame", 560, 230, T("Compartir mis estadísticas"), "DIALOG")
     local info = shareFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     info:SetPoint("TOP", 0, -42)
-    info:SetText("Pulsa dónde quieres publicarlo, o copia el texto (Ctrl+A, Ctrl+C) para Discord o WhatsApp.")
+    info:SetText(T("Pulsa dónde quieres publicarlo, o copia el texto (Ctrl+A, Ctrl+C) para Discord o WhatsApp."))
     local eb = CreateFrame("EditBox", nil, shareFrame, "InputBoxTemplate")
     eb:SetSize(500, 22)
     eb:SetPoint("TOP", 0, -70)
@@ -2263,8 +2398,8 @@ function UI.openShare()
     eb:SetScript("OnEscapePressed", function() shareFrame:Hide() end)
     shareFrame.eb = eb
     local targets = {
-      { "Hermandad", "GUILD" }, { "Grupo", "PARTY" }, { "Banda", "RAID" },
-      { "Decir", "SAY" }, { "Gritar", "YELL" }, { "General", "CHANNEL", 1 },
+      { T("Hermandad"), "GUILD" }, { T("Grupo"), "PARTY" }, { T("Banda"), "RAID" },
+      { T("Decir"), "SAY" }, { T("Gritar"), "YELL" }, { T("General"), "CHANNEL", 1 },
     }
     for i, t in ipairs(targets) do
       local b = makeButton(shareFrame, t[1], 160)
@@ -2287,16 +2422,16 @@ local function refreshHall()
   local data = {}
   local hall = ns.results.hall or {}
   if #hall == 0 then
-    data[#data + 1] = { wide = true, cols = { "Todavía no ha terminado ninguna temporada. Aquí aparecerán los tres primeros de cada una." } }
+    data[#data + 1] = { wide = true, cols = { T("Todavía no ha terminado ninguna temporada. Aquí aparecerán los tres primeros de cada una.") } }
   end
   local medals = { "|cffffd1001.º|r", "|cffc0c0c02.º|r", "|cffcd7f323.º|r" }
   for _, h in ipairs(hall) do
     data[#data + 1] = { wide = true, section = true,
-      cols = { "|cffffd100" .. h.name .. "|r  |cffaaaaaa(" .. (h.start > 0 and fmtDate(h.start) or "inicio") .. " - " .. fmtDate(h.finish) .. ")|r" } }
+      cols = { "|cffffd100" .. h.name .. "|r  |cffaaaaaa(" .. (h.start > 0 and fmtDate(h.start) or T("inicio")) .. " - " .. fmtDate(h.finish) .. T(")|r") } }
     for _, kind in ipairs({ "world", "duel" }) do
       local parts = {}
       for i, e in ipairs(h[kind]) do parts[#parts + 1] = medals[i] .. " " .. ns.short(e.tag) .. " (" .. ns.Rules.num(e.points) .. ")" end
-      data[#data + 1] = { wide = true, cols = { (kind == "world" and "Mundo abierto: " or "Duelos: ") .. (#parts > 0 and table.concat(parts, "   ") or "-") } }
+      data[#data + 1] = { wide = true, cols = { (kind == "world" and T("Mundo abierto: ") or T("Duelos: ")) .. (#parts > 0 and table.concat(parts, "   ") or "-") } }
     end
   end
   hallList:SetData({ { "", 520 } }, data)
@@ -2305,7 +2440,7 @@ end
 function UI.openHall()
   if not ns.ready then return end
   if not hallFrame then
-    hallFrame = makeWindow("KodePvPHallFrame", 580, 400, "Salón de la fama", "DIALOG")
+    hallFrame = makeWindow("KodePvPHallFrame", 580, 400, T("Salón de la fama"), "DIALOG")
     hallList = CreateList(hallFrame, 530, 300)
     hallList.header:SetPoint("TOPLEFT", 22, -44)
     hallFrame:SetScript("OnShow", refreshHall)
@@ -2320,7 +2455,7 @@ end
 ---------------------------------------------------------------------------
 local optFrame
 local function settingsCheck(parent, x, y, label, get, set)
-  local cb = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
+  local cb = CreateFrame("CheckButton", nil, parent, T("UICheckButtonTemplate"))
   cb:SetSize(24, 24)
   cb:SetPoint("TOPLEFT", x, y)
   local fs = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -2336,7 +2471,7 @@ function UI.openOptions()
   if not optFrame then
     local st = ns.db.settings
     local an = ns.Announce.cfg()
-    optFrame = makeWindow("KodePvPOptionsFrame", 560, 1230, "KODE PvP · Opciones", "DIALOG")
+    optFrame = makeWindow("KodePvPOptionsFrame", 560, 1230, T("KODE PvP · Opciones"), "DIALOG")
     optFrame.checks = {}
     local y = -44
     local function header(text)
@@ -2348,7 +2483,25 @@ function UI.openOptions()
     local function on(key) return function() return st[key] ~= false end end
     local function seton(key, after) return function(v) st[key] = v; if after then after(v) end end end
 
-    header("Apariencia (solo para ti)")
+    -- (1.0.2) Idioma: ingles por defecto, castellano como 2.a opcion (al recargar)
+    header("Language / Idioma")
+    optFrame.langBtns = {}
+    for i, l in ipairs({ { "en", "English" }, { "es", "Español" } }) do
+      local b = makeButton(optFrame, l[2], 120)
+      b:SetPoint("TOPLEFT", 26 + (i - 1) * 126, y)
+      b:SetScript("OnClick", function()
+        st.lang = l[1]
+        for id, bb in pairs(optFrame.langBtns) do ns.Theme.select(bb, id == l[1]) end
+        if l[1] ~= ns.lang then StaticPopup_Show("KODEPVP_RELOAD_LANG") end
+      end)
+      optFrame.langBtns[l[1]] = b
+    end
+    local lh = optFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    lh:SetPoint("TOPLEFT", 26 + 2 * 126 + 8, y - 5)
+    lh:SetText("|cff999999" .. T("Se aplica al recargar la interfaz (/reload).") .. "|r")
+    y = y - 34
+
+    header(T("Apariencia (solo para ti)"))
     optFrame.themeBtns = {}
     for i, th in ipairs(ns.Theme.LIST) do
       local b = makeButton(optFrame, th.name, 120)
@@ -2362,7 +2515,7 @@ function UI.openOptions()
     y = y - 30
     local la = optFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     la:SetPoint("TOPLEFT", 30, y - 4)
-    la:SetText("Opacidad del fondo de las ventanas:")
+    la:SetText(T("Opacidad del fondo de las ventanas:"))
     local minus = makeButton(optFrame, "-", 26)
     minus:SetPoint("LEFT", la, "RIGHT", 12, 0)
     optFrame.alphaText = optFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -2376,15 +2529,15 @@ function UI.openOptions()
     optFrame.showAlpha = showAlpha
     y = y - 34
 
-    header("Tipo de reino (PvP y PvE son comunidades separadas)")
+    header(T("Tipo de reino (PvP y PvE son comunidades separadas)"))
     -- (0.17.3) solo informativo: lo marca el reino, no se elige
     local rtLabel = optFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     local function showRT()
       local how
-      if ns.realmTypeFromName() then how = "por el nombre del reino"
-      elseif ns.me.key and ns.db.rtChar[ns.me.key] then how = "detectado en zona en disputa"
-      else how = "sin detectar aún: se confirmará al entrar en una zona en disputa" end
-      rtLabel:SetText("Juegas en un reino |cffffd100" .. (ns.me.rt == "pve" and "PvE" or "PvP") .. "|r (" .. how .. "). No se puede cambiar: lo marca el reino.")
+      if ns.realmTypeFromName() then how = T("por el nombre del reino")
+      elseif ns.me.key and ns.db.rtChar[ns.me.key] then how = T("detectado en zona en disputa")
+      else how = T("sin detectar aún: se confirmará al entrar en una zona en disputa") end
+      rtLabel:SetText(T("Juegas en un reino |cffffd100") .. (ns.me.rt == "pve" and "PvE" or "PvP") .. "|r (" .. how .. T("). No se puede cambiar: lo marca el reino."))
     end
     rtLabel:SetPoint("TOPLEFT", 30, y - 5)
     optFrame.showRT = showRT
@@ -2392,10 +2545,10 @@ function UI.openOptions()
 
     -- (0.17.3) Mensajes automaticos en el chat: cada tipo con su interruptor y, los que
     -- se repiten, cada cuantos segundos como minimo
-    header("Mensajes en el chat")
+    header(T("Mensajes en el chat"))
     st.msg = st.msg or {}
     st.msgEvery = st.msgEvery or {}
-    settingsCheck(optFrame, 30, y, "|cffffd100Modo silencioso: ningún mensaje automático|r", function() return st.msgSilent == true end,
+    settingsCheck(optFrame, 30, y, T("|cffffd100Modo silencioso: ningún mensaje automático|r"), function() return st.msgSilent == true end,
       function(v) st.msgSilent = v or nil end); y = y - 26
     for i, m in ipairs(ns.MSG) do
       local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
@@ -2425,29 +2578,29 @@ function UI.openOptions()
     local mh = optFrame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     mh:SetPoint("TOPLEFT", 34, y)
     mh:SetWidth(720); mh:SetJustifyH("LEFT")
-    mh:SetText("Los segundos son el tiempo mínimo entre dos avisos del mismo tipo (0 = siempre). Lo que sale al hacer tú algo (comprar, unirte...) se muestra siempre. Los avisos de muertes de otros se configuran más abajo.")
+    mh:SetText(T("Los segundos son el tiempo mínimo entre dos avisos del mismo tipo (0 = siempre). Lo que sale al hacer tú algo (comprar, unirte...) se muestra siempre. Los avisos de muertes de otros se configuran más abajo."))
     y = y - 34
 
-    header("Sincronización")
-    settingsCheck(optFrame, 30, y, "Canal oculto de la comunidad (sin tener que ser amigos)", on("syncChannel"), seton("syncChannel", function(v)
+    header(T("Sincronización"))
+    settingsCheck(optFrame, 30, y, T("Canal oculto de la comunidad (sin tener que ser amigos)"), on("syncChannel"), seton("syncChannel", function(v)
       if v then ns.Comm.joinChannel() else ns.Comm.leaveChannel() end end)); y = y - 24
-    settingsCheck(optFrame, 30, y, "Hermandad", on("syncGuild"), seton("syncGuild")); y = y - 30
+    settingsCheck(optFrame, 30, y, T("Hermandad"), on("syncGuild"), seton("syncGuild")); y = y - 30
 
-    header("Mapa y radar")
+    header(T("Mapa y radar"))
     optFrame.posNote = optFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     optFrame.posNote:SetPoint("TOPLEFT", 160, y + 20)
-    settingsCheck(optFrame, 30, y, "Compartir mi posición", function() return (st.sharePos or "exact") ~= "off" end,
+    settingsCheck(optFrame, 30, y, T("Compartir mi posición"), function() return (st.sharePos or "exact") ~= "off" end,
       function(v) if v then st.sharePos = (st.sharePosZone and "zone" or "exact") else st.sharePos = "off" end end)
-    settingsCheck(optFrame, 290, y, "Solo la zona, no el punto exacto", function() return st.sharePos == "zone" end,
+    settingsCheck(optFrame, 290, y, T("Solo la zona, no el punto exacto"), function() return st.sharePos == "zone" end,
       function(v) st.sharePosZone = v; if st.sharePos ~= "off" then st.sharePos = v and "zone" or "exact" end end); y = y - 24
-    settingsCheck(optFrame, 30, y, "Compartir los enemigos que veo", on("shareSightings"), seton("shareSightings"))
-    settingsCheck(optFrame, 290, y, "Mostrar aliados y enemigos en el mapa", on("mapPins"), seton("mapPins")); y = y - 24
-    settingsCheck(optFrame, 30, y, "Nombres junto a los puntos del mapa", on("mapNames"), seton("mapNames"))
-    settingsCheck(optFrame, 290, y, "Jugadores cercanos en el minimapa", on("minimapPins"), seton("minimapPins")); y = y - 24
-    settingsCheck(optFrame, 30, y, "Detectar capas (marcar \"otra capa\")", on("layers"), seton("layers", function() ns.fire("RADAR_UPDATE") end))
+    settingsCheck(optFrame, 30, y, T("Compartir los enemigos que veo"), on("shareSightings"), seton("shareSightings"))
+    settingsCheck(optFrame, 290, y, T("Mostrar aliados y enemigos en el mapa"), on("mapPins"), seton("mapPins")); y = y - 24
+    settingsCheck(optFrame, 30, y, T("Nombres junto a los puntos del mapa"), on("mapNames"), seton("mapNames"))
+    settingsCheck(optFrame, 290, y, T("Jugadores cercanos en el minimapa"), on("minimapPins"), seton("minimapPins")); y = y - 24
+    settingsCheck(optFrame, 30, y, T("Detectar capas (marcar \"otra capa\")"), on("layers"), seton("layers", function() ns.fire("RADAR_UPDATE") end))
     y = y - 30
 
-    header("Avisos de muertes (de todos los jugadores con KODE PvP)")
+    header(T("Avisos de muertes (de todos los jugadores con KODE PvP)"))
     local kf = ns.Announce.feedCfg()
     for i, e in ipairs(ns.Announce.FEED) do
       settingsCheck(optFrame, 30 + (i - 1) * 170, y, e[2], function() return kf[e[1]] == true end, function(v) kf[e[1]] = v end)
@@ -2458,23 +2611,23 @@ function UI.openOptions()
     end
     y = y - 30
 
-    header("Ranking global")
-    settingsCheck(optFrame, 30, y, "Salir en el ranking global (todos los que tienen el addon, sin tu BattleTag)", function() return st.globalShare ~= false end,
+    header(T("Ranking global"))
+    settingsCheck(optFrame, 30, y, T("Salir en el ranking global (todos los que tienen el addon, sin tu BattleTag)"), function() return st.globalShare ~= false end,
       function(v) st.globalShare = v and nil or false; if v and ns.Global then ns.Global.publish(true) end end); y = y - 30
 
-    header("Privacidad y tooltip")
-    settingsCheck(optFrame, 30, y, "Compartir mis estadísticas personales", on("shareStats"), seton("shareStats"))
-    settingsCheck(optFrame, 290, y, "Mostrar el botón del minimapa", function() return not st.hideMinimap end,
+    header(T("Privacidad y tooltip"))
+    settingsCheck(optFrame, 30, y, T("Compartir mis estadísticas personales"), on("shareStats"), seton("shareStats"))
+    settingsCheck(optFrame, 290, y, T("Mostrar el botón del minimapa"), function() return not st.hideMinimap end,
       function(v) UI.setMinimapButton(v) end); y = y - 24
-    settingsCheck(optFrame, 30, y, "Mostrar KODE PvP en el tooltip de los jugadores", on("tooltip"), seton("tooltip")); y = y - 30
+    settingsCheck(optFrame, 30, y, T("Mostrar KODE PvP en el tooltip de los jugadores"), on("tooltip"), seton("tooltip")); y = y - 30
 
-    header("Lista de matar a la vista")
-    settingsCheck(optFrame, 30, y, "Añadir automáticamente a quien me mata", on("kosAuto"), seton("kosAuto")); y = y - 24
-    settingsCheck(optFrame, 30, y, "Avisar cuando esté cerca", on("kosAlert"), seton("kosAlert"))
-    settingsCheck(optFrame, 290, y, "Con sonido", on("kosSound"), seton("kosSound")); y = y - 30
+    header(T("Lista de matar a la vista"))
+    settingsCheck(optFrame, 30, y, T("Añadir automáticamente a quien me mata"), on("kosAuto"), seton("kosAuto")); y = y - 24
+    settingsCheck(optFrame, 30, y, T("Avisar cuando esté cerca"), on("kosAlert"), seton("kosAlert"))
+    settingsCheck(optFrame, 290, y, T("Con sonido"), on("kosSound"), seton("kosSound")); y = y - 30
 
-    header("Anuncios en el chat (los verá quien no tenga el addon)")
-    settingsCheck(optFrame, 30, y, "Activar anuncios", function() return an.on end, function(v) an.on = v end); y = y - 26
+    header(T("Anuncios en el chat (los verá quien no tenga el addon)"))
+    settingsCheck(optFrame, 30, y, T("Activar anuncios"), function() return an.on end, function(v) an.on = v end); y = y - 26
     local cy = y
     for i, c in ipairs(ns.Announce.CHANNELS) do
       settingsCheck(optFrame, 30 + (i - 1) * 120, cy, c[2], function() return an.ch[c[1]] == true end, function(v) an.ch[c[1]] = v end)
@@ -2482,7 +2635,7 @@ function UI.openOptions()
     y = y - 30
     local fs = optFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     fs:SetPoint("TOPLEFT", 30, y)
-    fs:SetText("Qué anunciar:")
+    fs:SetText(T("Qué anunciar:"))
     y = y - 20
     for i, e in ipairs(ns.Announce.EVENTS) do
       local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
@@ -2491,7 +2644,7 @@ function UI.openOptions()
     y = y - math.ceil(#ns.Announce.EVENTS / 2) * 24 - 6
     local l = optFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     l:SetPoint("TOPLEFT", 34, y - 4)
-    l:SetText("Anunciar la racha cada")
+    l:SetText(T("Anunciar la racha cada"))
     local eb = CreateFrame("EditBox", nil, optFrame, "InputBoxTemplate")
     eb:SetSize(40, 20)
     eb:SetPoint("LEFT", l, "RIGHT", 10, 0)
@@ -2509,15 +2662,16 @@ function UI.openOptions()
     local note = optFrame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     note:SetPoint("BOTTOM", 0, 20)
     note:SetWidth(480)
-    note:SetText("Máximo 3 anuncios por minuto. Para decir, gritar o canales públicos usa el botón Compartir.")
+    note:SetText(T("Máximo 3 anuncios por minuto. Para decir, gritar o canales públicos usa el botón Compartir."))
     optFrame:SetScript("OnShow", function()
       for _, c in ipairs(optFrame.checks) do c.cb:SetChecked(c.get() and true or false) end
       for id, bb in pairs(optFrame.themeBtns) do ns.Theme.select(bb, id == ns.Theme.current().id) end
+      if optFrame.langBtns then for id, bb in pairs(optFrame.langBtns) do ns.Theme.select(bb, id == (ns.db.settings.lang == "es" and "es" or "en")) end end
       optFrame.showAlpha()
       optFrame.showRT()
       local forced, all = ns.cfg("posForce") == 1, ns.cfg("posAll") == 1
-      optFrame.posNote:SetText("|cffffd100" .. (forced and "El administrador obliga a compartir la posición exacta" or "") ..
-        (forced and all and " " or "") .. (all and "(también con el enemigo)" or "") .. "|r")
+      optFrame.posNote:SetText("|cffffd100" .. (forced and T("El administrador obliga a compartir la posición exacta") or "") ..
+        (forced and all and " " or "") .. (all and T("(también con el enemigo)") or "") .. "|r")
       optFrame.streak:SetText(tostring(an.streakN))
       for id, e in pairs(optFrame.msgEvery or {}) do e:SetText(tostring(ns.msgEvery(id))) end
     end)
@@ -2529,20 +2683,24 @@ end
 ---------------------------------------------------------------------------
 -- Comandos y arranque
 ---------------------------------------------------------------------------
-SLASH_KODEPVP1 = "/kpvp"
+SLASH_KODEPVP1 = T("/kpvp")
 SlashCmdList["KODEPVP"] = function(arg)
   local raw = ((arg or ""):gsub("^%s+", ""):gsub("%s+$", ""))
   arg = raw:lower()
+  -- (1.0.2) comandos en ingles
+  local ALIAS = { claim = "reclamar", options = "opciones", share = "compartir", fame = "fama", hall = "fama",
+    shop = "tienda", point = "punto", points = "puntos", territory = "territorio", layer = "capa", minimap = "minimapa" }
+  arg = ALIAS[arg] or arg
   if arg == "" then UI.toggle()
   elseif arg == "reclamar" then UI.openClaim()
   elseif arg == "info" then
     if not main then UI.toggle() elseif not main:IsShown() then main:Show() end
     UI.setTab("info")
-  elseif arg == "sync" then ns.Comm.helloAll(); ns.out("Sincronizando...")
+  elseif arg == "sync" then ns.Comm.helloAll(); ns.out(T("Sincronizando..."))
   elseif arg == "diag" then UI.showReport()
   elseif arg == "debug" then
     ns.db.settings.debug = not ns.db.settings.debug
-    ns.out("Mensajes de depuración " .. (ns.db.settings.debug and "activados" or "desactivados"))
+    ns.out(T("Mensajes de depuración ") .. (ns.db.settings.debug and T("activados") or T("desactivados")))
   elseif arg == "opciones" then UI.openOptions()
   elseif arg == "compartir" then UI.openShare()
   elseif arg == "fama" then UI.openHall()
@@ -2559,38 +2717,38 @@ SlashCmdList["KODEPVP"] = function(arg)
     local name = raw:match("^%S+%s+(.+)$")
     if name then
       ns.Personal.kosAdd(name)
-      ns.out("Añadido a tu lista de matar a la vista: " .. name)
+      ns.out(T("Añadido a tu lista de matar a la vista: ") .. name)
     else
       local okE, ex = ns.try(UnitExists, "target")
       local okP, isP = ns.try(UnitIsPlayer, "target")
       if okE and ns.isTrue(ex) and okP and ns.isTrue(isP) then
         local _, n, r = ns.try(UnitName, "target")
         n, r = ns.S(n), ns.S(r)
-        if n == "" then ns.out("Selecciona primero a un jugador enemigo.") return end
+        if n == "" then ns.out(T("Selecciona primero a un jugador enemigo.")) return end
         local char = (r ~= "") and (n .. "-" .. r) or n
         local _, _, cls = ns.try(UnitClass, "target")
         local _, lv = ns.try(UnitLevel, "target")
         local _, fc = ns.try(UnitFactionGroup, "target")
         ns.Personal.kosAdd(char, { class = ns.S(cls), lvl = tonumber(ns.S(lv)), fac = ns.S(fc) })
-        ns.out("Añadido a tu lista de matar a la vista: " .. char)
+        ns.out(T("Añadido a tu lista de matar a la vista: ") .. char)
       else
-        ns.out("Selecciona a un jugador o escribe /kpvp kos Nombre")
+        ns.out(T("Selecciona a un jugador o escribe /kpvp kos Nombre"))
       end
     end
   elseif arg == "admin" then
-    if ns.isAdmin() and ns.Admin then ns.Admin.show() else ns.out("Solo el administrador puede abrir esta ventana.") end
+    if ns.isAdmin() and ns.Admin then ns.Admin.show() else ns.out(T("Solo el administrador puede abrir esta ventana.")) end
   elseif arg == "capa" then
     ns.Radar.joinLayers()
   elseif arg == "minimapa" then
     UI.setMinimapButton(ns.db.settings.hideMinimap == true)
   else
-    ns.out("/kpvp · info · personal · territorio · punto · tienda · kos [nombre] · reclamar · compartir · fama · opciones · sync · capa · diag · debug · minimapa" .. (ns.isAdmin() and " · admin" or ""))
+    ns.out(T("/kpvp · info · personal · territorio · punto · tienda · kos [nombre] · reclamar · compartir · fama · opciones · sync · capa · diag · debug · minimapa") .. (ns.isAdmin() and T(" · admin") or ""))
   end
 end
 
 ns.listen("READY", function()
   buildMinimap()
-  ns.out("Cargado. Escribe |cffffff00/kpvp|r o usa el botón del minimapa.")
+  ns.out(T("Cargado. Escribe |cffffff00/kpvp|r o usa el botón del minimapa."))
 end)
 ns.listen("RESULTS", function()
   refreshMain()
@@ -2603,3 +2761,4 @@ ns.listen("THEME", function() refreshMain(); refreshClaim(); refreshHall() end)
 ns.listen("REALMTYPE", function() refreshMain(); refreshClaim(); if optFrame and optFrame.showRT then optFrame.showRT() end end)
 ns.listen("RADAR_UPDATE", function() if currentTab == "territory" or currentTab == "dash" or currentTab == "stats" or currentTab == "enemies" then refreshMain() end end)
 ns.listen("RESULTS", function() refreshHall() end)
+end) -- ns.defer

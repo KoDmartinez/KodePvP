@@ -8,6 +8,8 @@
 --  Q|...  peticion: "enviame los registros de X a partir de la secuencia N"
 --  R|...  registros
 local ADDON, ns = ...
+local T = ns.T
+ns.defer(function() -- (1.0.2) se ejecuta en ADDON_LOADED (Boot.lua)
 local C = {}
 ns.Comm = C
 
@@ -41,22 +43,25 @@ local function channelId()
 end
 C.channelId = channelId
 
-local function rawSend(target, text)
+-- (1.0.2) prefix/chan: los de cuando se puso en la cola (al cambiar de comunidad, lo
+-- pendiente, como el aviso de salida, sale todavia por la comunidad anterior)
+local function rawSend(target, text, prefix, chan)
+  prefix = prefix or ns.PREFIX
   if type(target) == "number" then
-    return pcall(BNSendGameData, target, ns.PREFIX, text)
+    return pcall(BNSendGameData, target, prefix, text)
   elseif target == "CH" then
-    local id = channelId()
-    if not id then return false, "sin canal" end
-    return pcall(C_ChatInfo.SendAddonMessage, ns.PREFIX, text, "CHANNEL", id)
+    local id = chan or channelId()
+    if not id then return false, T("sin canal") end
+    return pcall(C_ChatInfo.SendAddonMessage, prefix, text, "CHANNEL", id)
   elseif target == "GU" then
-    return pcall(C_ChatInfo.SendAddonMessage, ns.PREFIX, text, "GUILD")
+    return pcall(C_ChatInfo.SendAddonMessage, prefix, text, "GUILD")
   end
 end
 
 local function pump(q)
   local m = table.remove(q.items, 1)
   if not m then q.busy = false; return end
-  local ok, err = rawSend(m[1], m[2])
+  local ok, err = rawSend(m[1], m[2], m[4], m[5])
   if not ok then ns.dbg("ENVIO", "Error (" .. tostring(m[1]) .. "): " .. ns.S(err)) end
   C_Timer.After(q.gap, function() pump(q) end)
 end
@@ -70,7 +75,8 @@ local function enqueue(q, target, text, key)
     end
   end
   -- (0.17.5) las posiciones (con clave) pasan delante de la sincronizacion
-  if key then table.insert(q.items, 1, { target, text, key }) else q.items[#q.items + 1] = { target, text, key } end
+  local item = { target, text, key, ns.PREFIX, target == "CH" and channelId() or nil }
+  if key then table.insert(q.items, 1, item) else q.items[#q.items + 1] = item end
   if not q.busy then q.busy = true; C_Timer.After(0, function() pump(q) end) end
 end
 
@@ -189,7 +195,15 @@ local lastChannel
 function C.reset()
   C.peers, C.bpeers = {}, {}
   C.leaveChannel(OLD_CHANNEL)
-  if lastChannel and lastChannel ~= chanName() then C.leaveChannel(lastChannel) end
+  -- (1.0.2) el canal anterior se deja unos segundos despues, para que salga lo pendiente
+  local old = lastChannel
+  if old and old ~= chanName() then
+    if C_Timer and C_Timer.After then
+      C_Timer.After(8, function() if old ~= chanName() then C.leaveChannel(old) end end)
+    else
+      C.leaveChannel(old)
+    end
+  end
   lastChannel = chanName()
   if not ns.ready then return end
   if chanName() then
@@ -211,7 +225,7 @@ local function updateSelfPresence()
   if ns.Personal then k, d, b = ns.Personal.declared() end
   ns.db.players[me.tag] = {
     char = me.char, class = me.class, lvl = me.lvl, fac = me.fac,
-    zone = ns.inInstance() and "(instancia)" or me.zone, seen = ns.now(), ver = ns.VERSION,
+    zone = ns.inInstance() and T("(instancia)") or me.zone, seen = ns.now(), ver = ns.VERSION,
     k = k, d = d, b = b, rt = me.rt,
   }
 end
@@ -275,7 +289,7 @@ local function sendRecords(target, recs)
   while i <= #recs do
     local batch = {}
     for j = i, math.min(i + BATCH - 1, #recs) do batch[#batch + 1] = ns.Ledger.encode(recs[j]) end
-    C.send(target, "R|" .. table.concat(batch, "^"))
+    C.send(target, T("R|") .. table.concat(batch, "^"))
     i = i + BATCH
   end
 end
@@ -358,7 +372,7 @@ local function noteVersion(tag, ver)
   if ver and ns.cmpVersion(ver, ns.VERSION) > 0 then
     if not ns.newestVersion or ns.cmpVersion(ver, ns.newestVersion) > 0 then
       ns.newestVersion = ver
-      ns.notify("version", "|cffff4040Hay una versión más nueva de KODE PvP (" .. ver .. ", la tiene " .. ns.short(tag) .. "). Actualiza para que tus puntos coincidan con los de los demás.|r")
+      ns.notify("version", T("|cffff4040Hay una versión más nueva de KODE PvP (") .. ver .. T(", la tiene ") .. ns.short(tag) .. T("). Actualiza para que tus puntos coincidan con los de los demás.|r"))
       ns.fire("PRESENCE")
     end
   end
@@ -392,9 +406,9 @@ handlers.H = function(via, f)
   end
   if #want > 0 then
     if type(via) == "number" then
-      C.send(via, "Q|" .. table.concat(want, ","))
+      C.send(via, T("Q|") .. table.concat(want, ","))
     else
-      C.send(via, "Q|" .. table.concat(want, ",") .. "|" .. ns.clean(tag)) -- peticion dirigida
+      C.send(via, T("Q|") .. table.concat(want, ",") .. "|" .. ns.clean(tag)) -- peticion dirigida
     end
   end
   if type(via) == "number" and reply ~= "1" then C.hello(via, true) end
@@ -506,3 +520,4 @@ ns.listen("READY", function()
   C_Timer.NewTicker(HELLO_EVERY, C.helloAll)
   C_Timer.NewTicker(30, function() updateSelfPresence(); ns.fire("PRESENCE") end)
 end)
+end) -- ns.defer

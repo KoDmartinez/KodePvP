@@ -3,6 +3,7 @@
 -- sus acciones van firmadas con una llave privada que solo está en su PC y
 -- cualquiera puede comprobarlas con la llave pública, que viaja en el registro.
 local ADDON, ns = ...
+ns.defer(function() -- (1.0.2) se ejecuta en ADDON_LOADED (Boot.lua)
 local K = {}
 ns.Crypto = K
 
@@ -471,3 +472,4 @@ function K.ensure(now)
 end
 
 ns.listen("READY", function() C_Timer.After(5, function() K.ensure() end) end)
+end) -- ns.defer

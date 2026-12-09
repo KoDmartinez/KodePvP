@@ -2,6 +2,8 @@
 -- Todo se calcula desde el registro, asi que todos los addons llegan al mismo
 -- resultado y las reglas se pueden ajustar en el futuro.
 local ADDON, ns = ...
+local T = ns.T
+ns.defer(function() -- (1.0.2) se ejecuta en ADDON_LOADED (Boot.lua)
 local R = {}
 ns.Rules = R
 
@@ -13,7 +15,7 @@ R.REPEAT_STEP = 0.1       -- mundo abierto: -10 % por cada repeticion sobre el m
 R.AUTO_ACCEPT = 24 * 3600 -- silencio = aceptacion tras 24 h desde que el vencido la vio
 R.DUP_WINDOW = 1800       -- una reclamacion ya cubierta por una deteccion automatica
 
-R.STATUS = { ok = "Confirmada", pending = "Pendiente", disputed = "En disputa", void = "Anulada" }
+R.STATUS = { ok = T("Confirmada"), pending = T("Pendiente"), disputed = T("En disputa"), void = T("Anulada") }
 
 -- Territorio
 R.TERRITORY_DAYS = 7      -- se cuenta la ultima semana
@@ -28,32 +30,32 @@ R.CONTROL_SHARE = 0.55    -- porcentaje para controlar (si no, en disputa)
 -- La posicion en el mundo se calcula en el juego con C_Map.GetWorldPosFromMapPos.
 R.FIXED_POINTS = {
   -- Kalimdor
-  { map = 1440, inst = 1, x = 0.510, y = 0.330, name = "Vallefresno (51, 33)" },
-  { map = 1442, inst = 1, x = 0.580, y = 0.450, name = "Sierra Espolón (58, 45)" },
-  { map = 1443, inst = 1, x = 0.390, y = 0.540, name = "Desolace (39, 54)" },
-  { map = 1441, inst = 1, x = 0.660, y = 0.430, name = "Las Mil Agujas (66, 43)" },
-  { map = 1446, inst = 1, x = 0.620, y = 0.500, name = "Tanaris (62, 50)" },
-  { map = 1444, inst = 1, x = 0.500, y = 0.430, name = "Feralas (50, 43)" },
-  { map = 1445, inst = 1, x = 0.590, y = 0.720, name = "Marjal Revolcafango (59, 72)" },
-  { map = 1447, inst = 1, x = 0.590, y = 0.380, name = "Azshara (59, 38)" },
-  { map = 1448, inst = 1, x = 0.470, y = 0.660, name = "Frondavil (47, 66)" },
-  { map = 1449, inst = 1, x = 0.440, y = 0.430, name = "Cráter de Un'Goro (44, 43)" },
-  { map = 1452, inst = 1, x = 0.510, y = 0.520, name = "Cuna del Invierno (51, 52)" },
-  { map = 1451, inst = 1, x = 0.680, y = 0.530, name = "Silithus (68, 53)" },
+  { map = 1440, inst = 1, x = 0.510, y = 0.330, name = T("Vallefresno (51, 33)") },
+  { map = 1442, inst = 1, x = 0.580, y = 0.450, name = T("Sierra Espolón (58, 45)") },
+  { map = 1443, inst = 1, x = 0.390, y = 0.540, name = T("Desolace (39, 54)") },
+  { map = 1441, inst = 1, x = 0.660, y = 0.430, name = T("Las Mil Agujas (66, 43)") },
+  { map = 1446, inst = 1, x = 0.620, y = 0.500, name = T("Tanaris (62, 50)") },
+  { map = 1444, inst = 1, x = 0.500, y = 0.430, name = T("Feralas (50, 43)") },
+  { map = 1445, inst = 1, x = 0.590, y = 0.720, name = T("Marjal Revolcafango (59, 72)") },
+  { map = 1447, inst = 1, x = 0.590, y = 0.380, name = T("Azshara (59, 38)") },
+  { map = 1448, inst = 1, x = 0.470, y = 0.660, name = T("Frondavil (47, 66)") },
+  { map = 1449, inst = 1, x = 0.440, y = 0.430, name = T("Cráter de Un'Goro (44, 43)") },
+  { map = 1452, inst = 1, x = 0.510, y = 0.520, name = T("Cuna del Invierno (51, 52)") },
+  { map = 1451, inst = 1, x = 0.680, y = 0.530, name = T("Silithus (68, 53)") },
   -- Reinos del Este
-  { map = 1434, inst = 0, x = 0.480, y = 0.480, name = "Vega de Tuercespina (48, 48)" },
-  { map = 1417, inst = 0, x = 0.410, y = 0.230, name = "Tierras Altas de Arathi (41, 23)" },
+  { map = 1434, inst = 0, x = 0.480, y = 0.480, name = T("Vega de Tuercespina (48, 48)") },
+  { map = 1417, inst = 0, x = 0.410, y = 0.230, name = T("Tierras Altas de Arathi (41, 23)") },
   -- (1.0.0) antes en (19, 71), en el agua junto al islote: ahora en el camino del oeste
-  { map = 1424, inst = 0, x = 0.320, y = 0.470, name = "Campos de Trabalomas (32, 47)" },
-  { map = 1416, inst = 0, x = 0.570, y = 0.170, name = "Montañas de Alterac (57, 17)" },
-  { map = 1418, inst = 0, x = 0.730, y = 0.270, name = "Tierras Inhóspitas (73, 27)" },
-  { map = 1427, inst = 0, x = 0.210, y = 0.590, name = "La Garganta de Fuego (21, 59)" },
-  { map = 1428, inst = 0, x = 0.460, y = 0.660, name = "Las Estepas Ardientes (46, 66)" },
-  { map = 1435, inst = 0, x = 0.290, y = 0.170, name = "Pantano de las Penas (29, 17)" },
-  { map = 1419, inst = 0, x = 0.420, y = 0.500, name = "Las Tierras Devastadas (42, 50)" },
-  { map = 1425, inst = 0, x = 0.560, y = 0.590, name = "Tierras del Interior (56, 59)" },
-  { map = 1422, inst = 0, x = 0.590, y = 0.320, name = "Tierras de la Peste del Oeste (59, 32)" },
-  { map = 1423, inst = 0, x = 0.400, y = 0.470, name = "Tierras de la Peste del Este (40, 47)" },
+  { map = 1424, inst = 0, x = 0.320, y = 0.470, name = T("Campos de Trabalomas (32, 47)") },
+  { map = 1416, inst = 0, x = 0.570, y = 0.170, name = T("Montañas de Alterac (57, 17)") },
+  { map = 1418, inst = 0, x = 0.730, y = 0.270, name = T("Tierras Inhóspitas (73, 27)") },
+  { map = 1427, inst = 0, x = 0.210, y = 0.590, name = T("La Garganta de Fuego (21, 59)") },
+  { map = 1428, inst = 0, x = 0.460, y = 0.660, name = T("Las Estepas Ardientes (46, 66)") },
+  { map = 1435, inst = 0, x = 0.290, y = 0.170, name = T("Pantano de las Penas (29, 17)") },
+  { map = 1419, inst = 0, x = 0.420, y = 0.500, name = T("Las Tierras Devastadas (42, 50)") },
+  { map = 1425, inst = 0, x = 0.560, y = 0.590, name = T("Tierras del Interior (56, 59)") },
+  { map = 1422, inst = 0, x = 0.590, y = 0.320, name = T("Tierras de la Peste del Oeste (59, 32)") },
+  { map = 1423, inst = 0, x = 0.400, y = 0.470, name = T("Tierras de la Peste del Este (40, 47)") },
 }
 R.FIXED_BY_MAP = {}
 for _, p in ipairs(R.FIXED_POINTS) do R.FIXED_BY_MAP[p.map] = p end
@@ -152,9 +154,9 @@ R.num = num
 
 -- Rangos por puntos de mundo abierto de la temporada actual
 R.RANKS = {
-  { 0, "Recluta" }, { 20, "Explorador" }, { 60, "Rastreador" }, { 120, "Cazador I" },
-  { 200, "Cazador II" }, { 300, "Cazador III" }, { 450, "Depredador" }, { 650, "Verdugo" },
-  { 900, "Señor de la guerra" }, { 1200, "Leyenda" },
+  { 0, T("Recluta") }, { 20, T("Explorador") }, { 60, T("Rastreador") }, { 120, T("Cazador I") },
+  { 200, T("Cazador II") }, { 300, T("Cazador III") }, { 450, T("Depredador") }, { 650, T("Verdugo") },
+  { 900, T("Señor de la guerra") }, { 1200, T("Leyenda") },
 }
 
 function R.rankOf(points)
@@ -169,8 +171,8 @@ end
 function R.titlesOf(tag, res)
   local t = {}
   for _, h in ipairs((res or ns.results or {}).hall or {}) do
-    if h.world[1] and h.world[1].tag == tag then t[#t + 1] = "Campeón de " .. h.name end
-    if h.duel[1] and h.duel[1].tag == tag then t[#t + 1] = "Maestro duelista de " .. h.name end
+    if h.world[1] and h.world[1].tag == tag then t[#t + 1] = T("Campeón de ") .. h.name end
+    if h.duel[1] and h.duel[1].tag == tag then t[#t + 1] = T("Maestro duelista de ") .. h.name end
   end
   return t
 end
@@ -219,7 +221,7 @@ function R.contribs(cps, victories, recs, bm, rm)
   end
   local pres = {}
   for id, r in pairs(recs) do
-    if r.t == "Z" and r.area and r.min and (r.fac == "Alliance" or r.fac == "Horde") and r.area:sub(1, 2) == "p:" then
+    if r.t == "Z" and r.area and r.min and (r.fac == "Alliance" or r.fac == "Horde") and r.area:sub(1, 2) == T("p:") then
       local cid = r.area:sub(3)
       if cps[cid] then
         local k = ns.authorOf(id) .. "|" .. r.area .. "|" .. math.floor(r.ts / 86400)
@@ -241,7 +243,7 @@ end
 -- (0.17.4) La influencia se va perdiendo: a las ctrlHalfLife horas vale la mitad.
 -- Asi un punto no se queda controlado solo porque nadie va a disputarlo.
 -- Medallas: oro, plata y bronce para los 3 primeros de cada faccion
-R.MEDAL_NAME = { "oro", "plata", "bronce" }
+R.MEDAL_NAME = { T("oro"), T("plata"), T("bronce") }
 R.MEDAL_TEX = { "Interface\\MoneyFrame\\UI-GoldIcon", "Interface\\MoneyFrame\\UI-SilverIcon", "Interface\\MoneyFrame\\UI-CopperIcon" }
 function R.medalIcon(n, size)
   local t = n and R.MEDAL_TEX[n]
@@ -279,7 +281,7 @@ function R.ownerAt(clist, t)
     end
   end
   local total = a + h
-  if total < R.CONTROL_MIN then return "Neutral" end
+  if total < R.CONTROL_MIN then return T("Neutral") end
   local pa = a / total
   if pa >= R.CONTROL_SHARE then return "Alliance" elseif pa <= 1 - R.CONTROL_SHARE then return "Horde" end
   return "Disputada"
@@ -394,39 +396,39 @@ end
 -- Logros progresivos (configurables por el administrador)
 ---------------------------------------------------------------------------
 R.ACH = {
-  { id = "kills", name = "Cazador", text = "Mata a %d enemigos", tiers = { 1, 5, 10, 25, 50, 100 },
+  { id = "kills", name = T("Cazador"), text = T("Mata a %d enemigos"), tiers = { 1, 5, 10, 25, 50, 100 },
     icon = "Interface\\Icons\\Ability_BackStab",
-    titles = { "Aprendiz de cazador", "Cazador", "Cazador veterano", "Cazador implacable", "Gran cazador", "Cazador legendario" } },
-  { id = "assists", name = "Compañero de armas", text = "Ayuda en %d muertes", tiers = { 1, 5, 10, 25, 50 },
+    titles = { T("Aprendiz de cazador"), T("Cazador"), T("Cazador veterano"), T("Cazador implacable"), T("Gran cazador"), T("Cazador legendario") } },
+  { id = "assists", name = T("Compañero de armas"), text = T("Ayuda en %d muertes"), tiers = { 1, 5, 10, 25, 50 },
     icon = "Interface\\Icons\\Spell_Holy_PrayerOfHealing",
-    titles = { "Escudero", "Compañero de armas", "Camarada leal", "Hermano de batalla", "Pilar del ejército" } },
-  { id = "duels", name = "Duelista", text = "Gana %d duelos", tiers = { 1, 5, 10, 25, 50 },
+    titles = { T("Escudero"), T("Compañero de armas"), T("Camarada leal"), T("Hermano de batalla"), T("Pilar del ejército") } },
+  { id = "duels", name = T("Duelista"), text = T("Gana %d duelos"), tiers = { 1, 5, 10, 25, 50 },
     icon = "Interface\\Icons\\Ability_Parry",
-    titles = { "Duelista novato", "Duelista", "Espadachín", "Maestro de duelos", "Campeón de la arena" } },
-  { id = "giant", name = "Matagigantes", text = "Vence a %d enemigos de más nivel que tú", tiers = { 1, 5, 10, 25, 50 },
+    titles = { T("Duelista novato"), T("Duelista"), T("Espadachín"), T("Maestro de duelos"), T("Campeón de la arena") } },
+  { id = "giant", name = T("Matagigantes"), text = T("Vence a %d enemigos de más nivel que tú"), tiers = { 1, 5, 10, 25, 50 },
     icon = "Interface\\Icons\\Ability_Warrior_Sunder",
-    titles = { "Valiente", "Osado", "Matagigantes", "Derribador de titanes", "Leyenda contra todo pronóstico" } },
-  { id = "revenge", name = "Vengador", text = "Véngate %d veces de quien te mató", tiers = { 1, 3, 5, 10, 25 },
+    titles = { T("Valiente"), T("Osado"), T("Matagigantes"), T("Derribador de titanes"), T("Leyenda contra todo pronóstico") } },
+  { id = "revenge", name = T("Vengador"), text = T("Véngate %d veces de quien te mató"), tiers = { 1, 3, 5, 10, 25 },
     icon = "Interface\\Icons\\Ability_Warrior_Revenge",
-    titles = { "Rencoroso", "Vengativo", "Vengador", "Ajusticiador", "Némesis" } },
-  { id = "camper", name = "Campeador", text = "Mata %d veces a alguien que mataste hace menos de 10 min", tiers = { 1, 5, 10, 25 },
+    titles = { T("Rencoroso"), T("Vengativo"), T("Vengador"), T("Ajusticiador"), T("Némesis") } },
+  { id = "camper", name = T("Campeador"), text = T("Mata %d veces a alguien que mataste hace menos de 10 min"), tiers = { 1, 5, 10, 25 },
     icon = "Interface\\Icons\\Ability_Rogue_Ambush",
-    titles = { "Pesado", "Campeador", "Plaga del cementerio", "Pesadilla eterna" } },
-  { id = "bully", name = "Abusón", text = "Mata a %d enemigos con 10 niveles o más por debajo de ti", tiers = { 1, 5, 10, 25, 50 },
+    titles = { T("Pesado"), T("Campeador"), T("Plaga del cementerio"), T("Pesadilla eterna") } },
+  { id = "bully", name = T("Abusón"), text = T("Mata a %d enemigos con 10 niveles o más por debajo de ti"), tiers = { 1, 5, 10, 25, 50 },
     icon = "Interface\\Icons\\Ability_Warrior_Charge",
-    titles = { "Abusón", "Matón", "Tirano", "Azote de novatos", "Pesadilla de los débiles" } },
-  { id = "pmin", name = "Conquistador", text = "Pasa %d minutos en puntos de control", tiers = { 1, 5, 10, 30, 60, 120 },
+    titles = { T("Abusón"), T("Matón"), T("Tirano"), T("Azote de novatos"), T("Pesadilla de los débiles") } },
+  { id = "pmin", name = T("Conquistador"), text = T("Pasa %d minutos en puntos de control"), tiers = { 1, 5, 10, 30, 60, 120 },
     icon = "BANNER",
-    titles = { "Centinela", "Vigía", "Guardián del punto", "Conquistador", "Señor de la frontera", "Dueño del territorio" } },
-  { id = "zones", name = "Trotamundos", text = "Pasa al menos 5 minutos en %d zonas distintas", tiers = { 3, 5, 10, 15, 25 },
+    titles = { T("Centinela"), T("Vigía"), T("Guardián del punto"), T("Conquistador"), T("Señor de la frontera"), T("Dueño del territorio") } },
+  { id = "zones", name = T("Trotamundos"), text = T("Pasa al menos 5 minutos en %d zonas distintas"), tiers = { 3, 5, 10, 15, 25 },
     icon = "Interface\\Icons\\INV_Misc_Spyglass_03",
-    titles = { "Viajero", "Explorador", "Trotamundos", "Errante incansable", "Leyenda del camino" } },
-  { id = "bounty", name = "Cazarrecompensas", text = "Cobra %d recompensas por cabeza", tiers = { 1, 3, 5, 10 },
+    titles = { T("Viajero"), T("Explorador"), T("Trotamundos"), T("Errante incansable"), T("Leyenda del camino") } },
+  { id = "bounty", name = T("Cazarrecompensas"), text = T("Cobra %d recompensas por cabeza"), tiers = { 1, 3, 5, 10 },
     icon = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01",
-    titles = { "Rastreador de cabezas", "Cazarrecompensas", "Mercenario", "Azote de los buscados" } },
-  { id = "coins", name = "Mercader", text = "Gana %d monedas en total", tiers = { 50, 100, 250, 500, 1000 },
+    titles = { T("Rastreador de cabezas"), T("Cazarrecompensas"), T("Mercenario"), T("Azote de los buscados") } },
+  { id = "coins", name = T("Mercader"), text = T("Gana %d monedas en total"), tiers = { 50, 100, 250, 500, 1000 },
     icon = "COIN",
-    titles = { "Ahorrador", "Mercader", "Acaudalado", "Magnate", "Tesoro de KODE" } },
+    titles = { T("Ahorrador"), T("Mercader"), T("Acaudalado"), T("Magnate"), T("Tesoro de KODE") } },
 }
 
 function R.parseTitles(s)
@@ -442,7 +444,7 @@ end
 
 function R.parseTiers(s)
   local t = {}
-  for v in tostring(s or ""):gmatch("[%d%.]+") do
+  for v in tostring(s or ""):gmatch(T("[%d%.]+")) do
     local n = tonumber(v)
     if n and n > 0 then t[#t + 1] = math.floor(n) end
   end
@@ -487,8 +489,8 @@ function R.computeAch(buckets, recs, eco, cfgTiers, kills, deaths)
   for id, r in pairs(recs) do
     if r.t == "Z" and r.area and r.min then
       local a = A(ns.authorOf(id))
-      if r.area:sub(1, 2) == "p:" then a.pmin = a.pmin + r.min
-      elseif r.area:sub(1, 2) == "z:" then -- Trotamundos: zonas distintas con al menos 5 minutos
+      if r.area:sub(1, 2) == T("p:") then a.pmin = a.pmin + r.min
+      elseif r.area:sub(1, 2) == T("z:") then -- Trotamundos: zonas distintas con al menos 5 minutos
         a.zoneMin = a.zoneMin or {}
         local before = a.zoneMin[r.area] or 0
         a.zoneMin[r.area] = before + r.min
@@ -502,7 +504,7 @@ function R.computeAch(buckets, recs, eco, cfgTiers, kills, deaths)
   for tag, l in pairs(eco and eco.log or {}) do
     local a = A(tag)
     for _, e in ipairs(l) do -- (los premios de logros no cuentan: si no, se alimentaria a si mismo)
-      if (e.delta or 0) > 0 and not (type(e.reason) == "string" and e.reason:sub(1, 6) == "Logro:") then a.coins = a.coins + e.delta end
+      if (e.delta or 0) > 0 and not (type(e.reason) == "string" and (e.reason:sub(1, 6) == "Logro:" or e.reason:sub(1, #T("Logro:")) == T("Logro:"))) then a.coins = a.coins + e.delta end
     end
   end
   -- Venganza, campeo, abusos y gigantes: asesinatos y muertes en orden
@@ -687,7 +689,7 @@ function R.resolve()
     adminRecs = ar
   end
   local cfgv, cfgTs = {}, nil
-  local season = { n = 1, start = 0, name = "Temporada 1" }
+  local season = { n = 1, start = 0, name = T("Temporada 1") }
   local seasons = { season }
   local voids, verdicts, adjustments = {}, {}, {}
   local cpoints = {} -- puntos de control creados por el administrador
@@ -719,7 +721,7 @@ function R.resolve()
       ns.decodeCfg(a.value, cfgv)
       cfgTs = a.ts
     elseif a.action == "season" then
-      season = { n = season.n + 1, start = a.ts, name = a.value or ("Temporada " .. (season.n + 1)) }
+      season = { n = season.n + 1, start = a.ts, name = a.value or (T("Temporada ") .. (season.n + 1)) }
       seasons[#seasons + 1] = season
     elseif a.action == "void" and a.target then voids[a.target] = a
     elseif a.action == "unvoid" and a.target then voids[a.target] = nil
@@ -845,7 +847,7 @@ function R.resolve()
       local lfac = chars[ns.charKey(u.lchar)] and chars[ns.charKey(u.lchar)].fac
       victories[#victories + 1] = {
         key = u.id, kind = "duel", ts = g.ts, zone = zone, status = loserSaw and "ok" or "pending",
-        note = loserSaw and "Automática" or "Falta el registro del perdedor",
+        note = loserSaw and T("Automática") or T("Falta el registro del perdedor"),
         winners = { { tag = wtag, char = ns.charDisplay(u.wchar), lvl = wl, class = wc, fac = wfac } },
         victim = { tag = ltag, char = ns.charDisplay(u.lchar), lvl = ll, class = lc, fac = lfac },
       }
@@ -872,7 +874,7 @@ function R.resolve()
       local hows = {}
       for _, w in ipairs(winners) do hows[#hows + 1] = w.how end
       victories[#victories + 1] = {
-        key = d.id, kind = "world", ts = d.ts, zone = d.zone, status = "ok", note = "Automática (" .. table.concat(hows, ", ") .. ")",
+        key = d.id, kind = "world", ts = d.ts, zone = d.zone, status = "ok", note = T("Automática (") .. table.concat(hows, ", ") .. ")",
         winners = winners,
         victim = { tag = vtag, char = ns.charDisplay(d.char), lvl = d.lvl, class = d.class, fac = d.fac },
       }
@@ -902,11 +904,11 @@ function R.resolve()
     claimInfo[#claimInfo + 1] = info
     local vfac = vtag and factionOf(vtag, m.vchar)
     if ctag == vtag or not vtag then
-      info.status, info.reason = "invalid", "No válida"
+      info.status, info.reason = "invalid", T("No válida")
     elseif m.how == "duel" then
-      info.status, info.reason = "invalid", "No válida (los duelos se detectan solos)"
+      info.status, info.reason = "invalid", T("No válida (los duelos se detectan solos)")
     elseif m.fac and vfac and m.fac == vfac then
-      info.status, info.reason = "invalid", "No válida (misma facción)"
+      info.status, info.reason = "invalid", T("No válida (misma facción)")
     elseif isCovered(ctag, vtag, m.ts, "world") then
       info.status = "covered"
     else
@@ -922,25 +924,25 @@ function R.resolve()
       if reject and (not accept or reject.ts > accept.ts) then last = reject end
       local adminV = verdicts[m.id]
       if adminV and adminV.value == "A" then
-        info.status, note = "ok", "Validada por el administrador"
+        info.status, note = "ok", T("Validada por el administrador")
       elseif adminV and adminV.value == "R" then
-        info.status, note = "disputed", "Rechazada por el administrador"
+        info.status, note = "disputed", T("Rechazada por el administrador")
       elseif last and last.verdict == "A" then
-        info.status, note = "ok", "Aceptada por el vencido"
+        info.status, note = "ok", T("Aceptada por el vencido")
       elseif last and last.verdict == "R" then
-        info.status, note = "disputed", "Rechazada: " .. (last.note or "sin motivo")
+        info.status, note = "disputed", T("Rechazada: ") .. (last.note or T("sin motivo"))
       elseif seenAt and now >= seenAt + R.AUTO_ACCEPT then
-        info.status, note = "ok", "Aceptada sin respuesta (24 h)"
+        info.status, note = "ok", T("Aceptada sin respuesta (24 h)")
       else
         info.status = "pending"
-        note = seenAt and ("Vista; se acepta sola en " .. math.ceil((seenAt + R.AUTO_ACCEPT - now) / 3600) .. " h")
-          or "Esperando a que el vencido se conecte"
+        note = seenAt and (T("Vista; se acepta sola en ") .. math.ceil((seenAt + R.AUTO_ACCEPT - now) / 3600) .. T(" h"))
+          or T("Esperando a que el vencido se conecte")
       end
       info.seenAt = seenAt
       local how = "world"
       local vinfo = chars[ns.charKey(m.vchar or "") or ""] or {}
       victories[#victories + 1] = {
-        key = m.id, kind = how, ts = m.ts, status = info.status, note = "Manual. " .. note, claim = m.id,
+        key = m.id, kind = how, ts = m.ts, status = info.status, note = T("Manual. ") .. note, claim = m.id,
         winners = { { tag = ctag, char = ns.charDisplay(m.char), lvl = m.lvl, fac = m.fac } },
         victim = { tag = vtag, char = ns.charDisplay(m.vchar) or ns.short(vtag), lvl = m.vlvl or vlvl,
           fac = vinfo.fac or vfac, class = vinfo.class },
@@ -953,7 +955,7 @@ function R.resolve()
   for _, v in ipairs(victories) do
     if voids[v.key] then
       v.status = "void"
-      v.note = "Anulada por el administrador" .. (voids[v.key].note and (": " .. voids[v.key].note) or "")
+      v.note = T("Anulada por el administrador") .. (voids[v.key].note and (": " .. voids[v.key].note) or "")
     end
     v.oldSeason = v.ts < season.start
   end
@@ -1014,20 +1016,20 @@ function R.resolve()
       for _, w in ipairs(v.winners) do
         local lines = {}
         local f = num(base)
-        lines[#lines + 1] = "Base: " .. num(base) .. (v.kind == "duel" and " (duelo)" or " (mundo abierto)")
+        lines[#lines + 1] = T("Base: ") .. num(base) .. (v.kind == "duel" and T(" (duelo)") or T(" (mundo abierto)"))
         if v.victim.lvl and maxW then
           local d = v.victim.lvl - maxW
-          local who = n > 1 and "vencedor de más nivel " or "vencedor "
-          local txt = string.format("Nivel: vencido %d, %s%d (%s%d) » ×%s", v.victim.lvl, who, maxW, d >= 0 and "+" or "", d, num(v.mult))
-          if v.mult == R.LEVEL_MAX then txt = txt .. " (máximo)" elseif v.mult == R.FLOOR then txt = txt .. " (mínimo)" end
+          local who = n > 1 and T("vencedor de más nivel ") or T("vencedor ")
+          local txt = string.format(T("Nivel: vencido %d, %s%d (%s%d) » ×%s"), v.victim.lvl, who, maxW, d >= 0 and "+" or "", d, num(v.mult))
+          if v.mult == R.LEVEL_MAX then txt = txt .. T(" (máximo)") elseif v.mult == R.FLOOR then txt = txt .. T(" (mínimo)") end
           lines[#lines + 1] = txt
         else
-          lines[#lines + 1] = "Nivel: desconocido » ×1"
+          lines[#lines + 1] = T("Nivel: desconocido » ×1")
         end
-        if v.mult ~= 1 then f = f .. " ×" .. num(v.mult) end
+        if v.mult ~= 1 then f = f .. T(" ×") .. num(v.mult) end
         if n > 1 then
-          lines[#lines + 1] = "Reparto entre " .. n .. " vencedores » ÷" .. n
-          f = f .. " ÷" .. n
+          lines[#lines + 1] = T("Reparto entre ") .. n .. T(" vencedores » ÷") .. n
+          f = f .. T(" ÷") .. n
         end
         -- Repeticiones: solo mundo abierto, -10 % por cada victoria previa sobre el mismo jugador en 24 h
         local dm = 1
@@ -1039,27 +1041,27 @@ function R.resolve()
           table.insert(history[hk], v.ts)
           dm = math.max(1 - R.REPEAT_STEP * prev, R.FLOOR)
           if prev > 0 then
-            lines[#lines + 1] = string.format("Repetición: %dª victoria sobre %s en 24 h » %d %%", prev + 1, ns.short(v.victim.tag), math.floor(dm * 100 + 0.5))
-            f = f .. " ×" .. math.floor(dm * 100 + 0.5) .. "%"
+            lines[#lines + 1] = string.format(T("Repetición: %dª victoria sobre %s en 24 h » %d %%"), prev + 1, ns.short(v.victim.tag), math.floor(dm * 100 + 0.5))
+            f = f .. T(" ×") .. math.floor(dm * 100 + 0.5) .. "%"
           end
         end
         local raw = share * dm
         local minimum = base * R.FLOOR / n
         local pts = math.max(raw, minimum)
         if raw < minimum then
-          lines[#lines + 1] = "Mínimo garantizado: " .. num(ns.round(minimum, 1))
-          f = f .. " (mín.)"
+          lines[#lines + 1] = T("Mínimo garantizado: ") .. num(ns.round(minimum, 1))
+          f = f .. T(" (mín.)")
         end
         if v.medal then
           local pct = (ns.cfg("medalPct") or 0) / 100 * (4 - v.medal) / 3
           if pct > 0 then
             pts = pts * (1 + pct)
-            lines[#lines + 1] = string.format("Medallista (%s de su facción) » +%d %%", R.MEDAL_NAME[v.medal], math.floor(pct * 100 + 0.5))
+            lines[#lines + 1] = string.format(T("Medallista (%s de su facción) » +%d %%"), R.MEDAL_NAME[v.medal], math.floor(pct * 100 + 0.5))
             f = f .. " +" .. math.floor(pct * 100 + 0.5) .. "%"
           end
         end
         pts = ns.round(pts, 1)
-        lines[#lines + 1] = "= " .. num(pts) .. " puntos"
+        lines[#lines + 1] = "= " .. num(pts) .. T(" puntos")
         v.points[w.tag] = pts
         v.detail[w.tag] = lines
         v.formula[w.tag] = f
@@ -1287,7 +1289,7 @@ function R.resolve()
             local lvl = R.achLevel(d, ach1[tag][d.id] or 0)
             for i = 1, lvl do
               extra[#extra + 1] = { ts = first[tag] or 0, tag = tag, delta = per * i, earn = false, ach = true,
-                reason = "Logro: " .. d.name .. " (nivel " .. i .. ")" }
+                reason = T("Logro: ") .. d.name .. T(" (nivel ") .. i .. ")" }
             end
           end
         end
@@ -1323,8 +1325,8 @@ function R.resolve()
               v.points[w.tag] = ns.round(p - give, 1)
               v.bounty[#v.bounty + 1] = { buyer = b.buyer, from = w.tag, pts = give }
               if v.detail and v.detail[w.tag] then
-                table.insert(v.detail[w.tag], "Recompensa de " .. ns.short(b.buyer) .. ": se lleva " .. num(give) .. " puntos")
-                table.insert(v.detail[w.tag], "= " .. num(v.points[w.tag]) .. " puntos")
+                table.insert(v.detail[w.tag], T("Recompensa de ") .. ns.short(b.buyer) .. T(": se lleva ") .. num(give) .. T(" puntos"))
+                table.insert(v.detail[w.tag], "= " .. num(v.points[w.tag]) .. T(" puntos"))
               end
             end
           end
@@ -1367,7 +1369,7 @@ function R.resolve()
     end
     return t
   end
-  for id, cp in pairs(cpoints) do area("p:" .. id, cp.name, "point").zone = R.zoneOf(cp) end
+  for id, cp in pairs(cpoints) do area(T("p:") .. id, cp.name, "point").zone = R.zoneOf(cp) end
   -- Victorias de mundo abierto (verificadas) en la ventana
   for _, v in ipairs(victories) do
     if v.status == "ok" and v.kind == "world" and v.ts >= since and v.zone then
@@ -1402,7 +1404,7 @@ function R.resolve()
   end
   for _, p in pairs(pres) do
     -- solo cuentan los puntos de control (el mapa entero ya no se controla)
-    if p.area:sub(1, 2) == "p:" and cpoints[p.area:sub(3)] then
+    if p.area:sub(1, 2) == T("p:") and cpoints[p.area:sub(3)] then
       local t = territory[p.area]
       local val = math.min(p.min * R.PRESENCE_PER_MIN, R.PRESENCE_CAP) * R._ctrlMult(p.tag)
       val = val * bannerMult(t.zone, p.fac, p.ts) * R.decay(now - p.ts)
@@ -1414,11 +1416,11 @@ function R.resolve()
     local a, h = t.inf.Alliance, t.inf.Horde
     local total = a + h
     t.pctA = total > 0 and a / total or 0.5
-    if total < R.CONTROL_MIN then t.owner = "Neutral"
+    if total < R.CONTROL_MIN then t.owner = T("Neutral")
     elseif t.pctA >= R.CONTROL_SHARE then t.owner = "Alliance"
     elseif t.pctA <= 1 - R.CONTROL_SHARE then t.owner = "Horde"
     else t.owner = "Disputada" end
-    local names = { Alliance = "Alianza", Horde = "Horda", Disputada = "En disputa", Neutral = "Neutral" }
+    local names = { Alliance = T("Alianza"), Horde = T("Horda"), Disputada = T("En disputa"), Neutral = T("Neutral") }
     t.ownerText = names[t.owner] .. (total >= R.CONTROL_MIN and string.format(" (%d%% - %d%%)", math.floor(t.pctA * 100 + 0.5), 100 - math.floor(t.pctA * 100 + 0.5)) or "")
   end
 
@@ -1464,7 +1466,7 @@ function R.resolve()
         enemies[k] = e
       end
       if char:find("-") then e.char = ns.charDisplay(char) end
-      if ts and ts > e.last then e.last = ts; e.zone = zone or e.zone end
+      if ts and ts > e.last then e.last = ts; e.zone = zone or e.zone elseif not e.zone then e.zone = zone end
       return e
     end
     local function inc(t, k) t[k] = (t[k] or 0) + 1 end
@@ -1485,9 +1487,29 @@ function R.resolve()
         end
       end
     end
+    -- (1.0.2) Zona de un asesinato sin verificar (el registro K no la guarda): la del
+    -- registro de presencia Z del autor que cubre ese momento. Solo para mostrar.
+    local zIdx
+    local function zoneAt(tag, ts)
+      if not zIdx then
+        zIdx = {}
+        for _, r in pairs(recs) do
+          if r.t == "Z" and type(r.area) == "string" and r.area:sub(1, 2) == T("z:") then
+            local a = ns.authorOf(r.id)
+            if a then zIdx[a] = zIdx[a] or {}; table.insert(zIdx[a], r) end
+          end
+        end
+      end
+      local best
+      for _, r in ipairs(zIdx[tag] or {}) do
+        local from = r.ts - ((tonumber(r.min) or 0) + 1) * 60
+        if r.ts >= ts and from <= ts and (not best or r.ts < best.ts) then best = r end
+      end
+      return best and best.area:sub(3) or nil
+    end
     for _, k in ipairs(unvKills) do
       if k.role ~= "assist" and k.fac == myFac then
-        local e = E(k.vchar, k.ts)
+        local e = E(k.vchar, k.ts, zoneAt(k.tag, k.ts))
         if e then
           e.deaths = e.deaths + 1; e.lvl = k.vlvl or e.lvl; inc(e.killers, ns.short(k.tag))
           if (not e.class or e.class == "") and k.vclass and k.vclass ~= "" then e.class = k.vclass end -- (1.0.1)
@@ -1571,12 +1593,12 @@ function R.notify(res)
         if ns.ready and res.time - v.ts < 3 * 24 * 3600 then
           if v.points[me] then
             ns.fire("V_CONFIRMED", v, v.points[me])
-            ns.notify("victory", string.format("Victoria confirmada (%s) sobre |cffffff00%s|r: |cff00ff00+%s puntos|r",
-              v.kind == "duel" and "duelo" or "mundo abierto", v.victim.char or ns.short(v.victim.tag), v.points[me]))
+            ns.notify("victory", string.format(T("Victoria confirmada (%s) sobre |cffffff00%s|r: |cff00ff00+%s puntos|r"),
+              v.kind == "duel" and T("duelo") or T("mundo abierto"), v.victim.char or ns.short(v.victim.tag), v.points[me]))
           elseif v.victim.tag == me then
             local names = {}
             for _, w in ipairs(v.winners) do names[#names + 1] = ns.short(w.tag) end
-            ns.notify("victory", "Derrota registrada (" .. (v.kind == "duel" and "duelo" or "mundo abierto") .. ") contra " .. table.concat(names, ", ") .. ".")
+            ns.notify("victory", T("Derrota registrada (") .. (v.kind == "duel" and T("duelo") or T("mundo abierto")) .. T(") contra ") .. table.concat(names, ", ") .. ".")
           end
         end
       end
@@ -1600,9 +1622,9 @@ ns.listen("RESULTS", function(res)
     if lvl > seen and not first then
       for i = seen + 1, lvl do
         local title = d.titles and d.titles[i]
-        ns.notify("achievements", string.format("|cffffd100¡Logro!|r %s · nivel %d%s%s", d.name, i,
-          (title and title ~= "") and (" · título «" .. title .. "»") or "",
-          per > 0 and string.format(" · |cffffd100+%d monedas|r", per * i) or ""))
+        ns.notify("achievements", string.format(T("|cffffd100¡Logro!|r %s · nivel %d%s%s"), d.name, i,
+          (title and title ~= "") and (T(" · título «") .. title .. "»") or "",
+          per > 0 and string.format(T(" · |cffffd100+%d monedas|r"), per * i) or ""))
       end
       if PlaySound and SOUNDKIT and SOUNDKIT.UI_QUEST_ROLLING_FORWARD_01 then pcall(PlaySound, SOUNDKIT.UI_QUEST_ROLLING_FORWARD_01) end
     end
@@ -1626,3 +1648,4 @@ ns.listen("READY", function()
   end
   C_Timer.NewTicker(60, R.schedule) -- caducidades (aceptaciones automaticas, escudos, rastreos...)
 end)
+end) -- ns.defer

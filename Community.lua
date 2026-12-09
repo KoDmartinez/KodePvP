@@ -17,6 +17,8 @@
 -- el dueno copia la llave del elegido en cmadmin (kind). Las acciones del dueno y
 -- de los administradores solo cuentan si van firmadas con su llave (Crypto.lua).
 local ADDON, ns = ...
+local T = ns.T
+ns.defer(function() -- (1.0.2) se ejecuta en ADDON_LOADED (Boot.lua)
 local Cm = {}
 ns.Community = Cm
 
@@ -26,9 +28,19 @@ Cm.ADMIN_ACTIONS = {
   cpoint = true, cpdel = true, cpmove = true, mission = true, mdel = true,
   verdict = true, void = true, unvoid = true, cmapprove = true, cmkick = true,
 }
-Cm.ROLE_NAME = { owner = "Dueño", admin = "Administrador", member = "Miembro", pending = "Pendiente" }
+Cm.ROLE_NAME = { owner = T("Dueño"), admin = T("Administrador"), member = T("Miembro"), pending = T("Pendiente") }
 
 local ALPH = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789" -- sin 0/O ni 1/I para no confundir
+
+-- (1.0.2) Comunidades publicas: una por tipo de reino, abiertas a todos, sin dueno
+-- (reglas por defecto; nadie puede cambiar puntos, expulsar ni administrar).
+-- Sus ids llevan "I", que no existe en ALPH: ningun codigo privado puede coincidir.
+Cm.PUBLIC = { pvp = "PUBLICPV", pve = "PUBLICPE" }
+function Cm.isPublic(id)
+  id = id or Cm.id()
+  return id == Cm.PUBLIC.pvp or id == Cm.PUBLIC.pve
+end
+function Cm.publicId(rt) return Cm.PUBLIC[(rt or (ns.me and ns.me.rt)) == "pve" and "pve" or "pvp"] end
 
 function Cm.id()
   local c = ns.db and ns.db.community
@@ -37,11 +49,14 @@ end
 
 function Cm.format(id)
   if not id then return "" end
-  return "KODE-" .. id:sub(1, 4) .. "-" .. id:sub(5, 8)
+  if Cm.isPublic(id) then return id == Cm.PUBLIC.pve and T("KODE-PUBLICA-PVE") or T("KODE-PUBLICA-PVP") end
+  return T("KODE-") .. id:sub(1, 4) .. "-" .. id:sub(5, 8)
 end
 
 function Cm.parse(code)
-  local s = tostring(code or ""):upper():gsub("[^A-Z0-9]", "")
+  local s = tostring(code or ""):upper():gsub(T("[^A-Z0-9]"), "")
+  if s == "KODEPUBLICAPVP" or s == "PUBLICPV" then return Cm.PUBLIC.pvp end
+  if s == "KODEPUBLICAPVE" or s == "PUBLICPE" then return Cm.PUBLIC.pve end
   if #s == 12 and s:sub(1, 4) == "KODE" then s = s:sub(5) end
   if #s ~= 8 then return nil end
   for i = 1, 8 do if not ALPH:find(s:sub(i, i), 1, true) then return nil end end
@@ -70,7 +85,7 @@ function Cm.prefix()
 end
 function Cm.channel()
   local id = Cm.id()
-  return id and ("KodePvP3" .. id) or nil
+  return id and (T("KodePvP3") .. id) or nil
 end
 
 -- Aplica la comunidad actual: prefijo, canal y recalculo
@@ -84,10 +99,11 @@ end
 
 function Cm.create(name)
   name = ns.clean(name or ""):gsub("/", " "):gsub("^%s+", ""):gsub("%s+$", "")
-  if name == "" then return false, "Ponle un nombre a la comunidad." end
-  if Cm.id() then return false, "Ya estás en una comunidad. Sal de ella primero." end
+  if name == "" then return false, T("Ponle un nombre a la comunidad.") end
+  if Cm.isPublic() then Cm.leave() end -- (1.0.2) de la publica se sale sola
+  if Cm.id() then return false, T("Ya estás en una comunidad. Sal de ella primero.") end
   local key = ns.Crypto and ns.Crypto.ensure(true)
-  if not key then return false, "No se pudo generar tu llave de seguridad. Inténtalo de nuevo." end
+  if not key then return false, T("No se pudo generar tu llave de seguridad. Inténtalo de nuevo.") end
   local salt = ns.Crypto.randomHex(12)
   ns.db.community = { id = Cm.codeFrom(key.n, salt), joined = ns.now() }
   Cm.apply()
@@ -98,14 +114,21 @@ end
 
 function Cm.join(code)
   local id = Cm.parse(code)
-  if not id then return false, "Ese código no es válido. Tiene que ser como KODE-7F3K-92QD." end
-  if Cm.id() then return false, "Ya estás en una comunidad. Sal de ella primero." end
+  if not id then return false, T("Ese código no es válido. Tiene que ser como KODE-7F3K-92QD.") end
+  if id == Cm.id() then return false, T("Ya estás en esa comunidad.") end
+  if Cm.isPublic() then Cm.leave() end -- (1.0.2) de la publica se sale sola
+  if Cm.id() then return false, T("Ya estás en una comunidad. Sal de ella primero.") end
   local key = ns.Crypto and ns.Crypto.ensure(true)
-  if not key then return false, "No se pudo generar tu llave de seguridad. Inténtalo de nuevo." end
+  if not key then return false, T("No se pudo generar tu llave de seguridad. Inténtalo de nuevo.") end
   ns.db.community = { id = id, joined = ns.now() }
   Cm.apply()
   ns.Ledger.create("A", { action = "cmjoin", kind = key.n })
   return true
+end
+
+-- (1.0.2) Unirse a la comunidad publica de tu tipo de reino
+function Cm.joinPublic()
+  return Cm.join(Cm.publicId())
 end
 
 function Cm.leave()
@@ -125,11 +148,11 @@ function Cm.act(action, target, value)
     local st = ns.results and ns.results.community
     kind = st and st.joinKeys and st.joinKeys[target]
     if not kind then
-      ns.out("|cffff4040No se puede nombrar administrador a " .. ns.short(target) .. ": aún no ha llegado su llave de seguridad. Prueba cuando esté conectado.|r")
+      ns.out(T("|cffff4040No se puede nombrar administrador a ") .. ns.short(target) .. T(": aún no ha llegado su llave de seguridad. Prueba cuando esté conectado.|r"))
       return
     end
     if st.keyChanged and st.keyChanged[target] then
-      ns.out("|cffffd700Aviso: la llave de seguridad de " .. ns.short(target) .. " ha cambiado alguna vez (reinstalación u otro PC). Si no te lo esperabas, confírmalo con él.|r")
+      ns.out(T("|cffffd700Aviso: la llave de seguridad de ") .. ns.short(target) .. T(" ha cambiado alguna vez (reinstalación u otro PC). Si no te lo esperabas, confírmalo con él.|r"))
     end
   end
   ns.Ledger.create("A", { action = action, target = target, value = value, kind = kind })
@@ -170,6 +193,10 @@ function Cm.compute(recs, cid)
   local st = { id = cid, members = {}, pending = {}, admins = {}, kicked = {},
     settings = { share = "all", approval = "0" }, adminKeys = {}, joinKeys = {} }
   if not cid then return st end
+  if Cm.isPublic(cid) then
+    st.public = true
+    st.name = cid == Cm.PUBLIC.pve and T("Comunidad pública PvE") or T("Comunidad pública PvP")
+  end
   local list = {}
   for id, r in pairs(recs) do
     if r.t == "A" and r.cm == cid and isCm(r.action) then list[#list + 1] = { r = r, by = ns.authorOf(id) } end
@@ -183,10 +210,18 @@ function Cm.compute(recs, cid)
   local function isKey(k) return type(k) == "string" and #k >= 120 and #k <= 140 and k:match("^[0-9a-f]+$") ~= nil end
   for _, e in ipairs(list) do
     local r, by, a = e.r, e.by, e.r.action
-    if a == "cmcreate" then
+    if st.public then
+      -- publica: solo entrar y salir; sin dueno, administradores ni ajustes
+      if a == "cmjoin" then
+        if isKey(r.kind) then st.joinKeys[by] = r.kind end
+        st.members[by] = st.members[by] or r.ts
+      elseif a == "cmleave" then
+        st.members[by] = nil
+      end
+    elseif a == "cmcreate" then
       -- solo vale el del dueno de verdad: el codigo sale de su llave y la firma cuadra
       if not st.owner and isKey(r.kind) and Cm.codeFrom(r.kind, r.note) == cid and Cm.signed(r, r.kind) then
-        st.owner, st.name, st.created, st.ownerKey = by, r.value or "Comunidad", r.ts, r.kind
+        st.owner, st.name, st.created, st.ownerKey = by, r.value or T("Comunidad"), r.ts, r.kind
         st.members[by] = r.ts
       end
     elseif a == "cmjoin" then
@@ -273,6 +308,7 @@ end
 
 function Cm.canSeeCode(st)
   st = st or (ns.results and ns.results.community)
+  if Cm.isPublic() then return true end
   local role = Cm.roleOf(ns.me.tag, st)
   if role == "owner" or role == "admin" then return true end
   return role == "member" and st.settings.share == "all"
@@ -323,11 +359,11 @@ function Cm.candidates()
         local tag = ns.S(acc.battleTag)
         local char = ns.S(g.characterName)
         if tag ~= "" and not isMember(tag) then
-          local key = "bn:" .. tag
+          local key = T("bn:") .. tag
           seen[key] = true
           if char ~= "" then seen["ch:" .. (ns.charKey(char) or "")] = true end
           out[#out + 1] = { key = key, kind = "bn", gid = g.gameAccountID, bnet = acc.bnetAccountID, tag = tag,
-            label = (char ~= "" and ns.fullName(char) or ns.short(tag)), sub = ns.short(tag), origin = "Amigo de Battle.net" }
+            label = (char ~= "" and ns.fullName(char) or ns.short(tag)), sub = ns.short(tag), origin = T("Amigo de Battle.net") }
         end
       end
     end
@@ -335,7 +371,7 @@ function Cm.candidates()
   local function addChar(full, origin)
     full = ns.S(full)
     if full == "" then return end
-    local key = "ch:" .. (ns.charKey(full) or full)
+    local key = T("ch:") .. (ns.charKey(full) or full)
     if seen[key] or isMember(nil, full) then return end
     seen[key] = true
     out[#out + 1] = { key = key, kind = "char", char = full, label = ns.fullName(full), origin = origin }
@@ -349,7 +385,7 @@ function Cm.candidates()
       local okU, name, realm = ns.try(UnitName, unit)
       if okU and name and not ns.isSecret(name) then
         realm = ns.S(realm)
-        addChar(realm ~= "" and (name .. "-" .. realm) or name, "Grupo")
+        addChar(realm ~= "" and (name .. "-" .. realm) or name, T("Grupo"))
       end
     end
   end
@@ -359,7 +395,7 @@ function Cm.candidates()
     local count = 0
     for i = 1, (okM and type(nm) == "number" and nm or 0) do
       local okR, name, _, _, _, _, _, _, _, online = ns.try(GetGuildRosterInfo, i)
-      if okR and name and online and count < 40 then count = count + 1; addChar(name, "Hermandad") end
+      if okR and name and online and count < 40 then count = count + 1; addChar(name, T("Hermandad")) end
     end
   end
   for _, c in ipairs(out) do c.inv = Cm.invites[c.key] end
@@ -374,17 +410,17 @@ function Cm.candidateByName(name)
     if c.kind == "char" and (ns.charKey(c.char) == ns.charKey(name) or c.label:lower() == name:lower()) then return c end
     if c.kind == "bn" and (c.label:lower() == name:lower() or c.sub:lower() == name:lower()) then return c end
   end
-  return { key = "ch:" .. (ns.charKey(name) or name), kind = "char", char = name, label = ns.fullName(name), origin = "Por nombre" }
+  return { key = T("ch:") .. (ns.charKey(name) or name), kind = "char", char = name, label = ns.fullName(name), origin = T("Por nombre") }
 end
 
 function Cm.invite(c)
   local cid = Cm.id()
-  if not cid or not c then return false, "No estás en una comunidad." end
-  if not Cm.canSeeCode() then return false, "Solo los administradores pueden invitar en esta comunidad." end
+  if not cid or not c then return false, T("No estás en una comunidad.") end
+  if not Cm.canSeeCode() then return false, T("Solo los administradores pueden invitar en esta comunidad.") end
   local st = ns.results and ns.results.community or {}
-  local text = table.concat({ "INV", Cm.format(cid), ns.clean(st.name or "Comunidad"):sub(1, 30),
+  local text = table.concat({ "INV", Cm.format(cid), ns.clean(st.name or T("Comunidad")):sub(1, 30),
     ns.clean(c.gid and ns.me.tag or ns.charName(ns.me.char)) }, "|")
-  if not sendInv(c, text) then return false, "No se pudo enviar la invitación." end
+  if not sendInv(c, text) then return false, T("No se pudo enviar la invitación.") end
   local inv = { c = c, t = ns.now(), state = "sent" }
   -- para reconocer su respuesta: por Battle.net (su cuenta) o por susurro (su personaje)
   local gid, ck = c.gid, c.char and ns.charKey(c.char)
@@ -408,8 +444,8 @@ end
 -- Texto para quien no tiene el addon
 function Cm.whisperText()
   local st = ns.results and ns.results.community or {}
-  return string.format("Te invito a mi comunidad de KODE PvP «%s». Instala el addon KodePvP y en Comunidad > Unirme pon el código %s",
-    ns.clean(st.name or "Comunidad"), Cm.format(Cm.id()))
+  return string.format(T("Te invito a mi comunidad de KODE PvP «%s». Instala el addon KodePvP y en Comunidad > Unirme pon el código %s"),
+    ns.clean(st.name or T("Comunidad")), Cm.format(Cm.id()))
 end
 
 function Cm.whisper(c)
@@ -420,7 +456,7 @@ function Cm.whisper(c)
     local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
     ok = send and pcall(send, text, "WHISPER", nil, c.char)
   end
-  if ok then ns.out("Código enviado por susurro a " .. c.label .. ".") end
+  if ok then ns.out(T("Código enviado por susurro a ") .. c.label .. ".") end
   return ok
 end
 
@@ -431,13 +467,13 @@ local function onInvite(text, reply, fromLabel)
     if not code then return end
     from = (from ~= "" and ns.short(from)) or fromLabel or "?"
     local cur = Cm.id()
-    if cur == code then reply("ACK|same"); return end
+    if cur == code then reply(T("ACK|same")); return end
     if cur then
-      reply("ACK|busy")
-      ns.notify("community", from .. " te ha invitado a la comunidad «" .. name .. "», pero ya estás en otra. Sal de la tuya si quieres unirte.")
+      reply(T("ACK|busy"))
+      ns.notify("community", from .. T(" te ha invitado a la comunidad «") .. name .. T("», pero ya estás en otra. Sal de la tuya si quieres unirte."))
       return
     end
-    reply("ACK|ok")
+    reply(T("ACK|ok"))
     local key = fromLabel or from
     if lastInviteFrom[key] and ns.now() - lastInviteFrom[key] < 60 then return end -- sin avalanchas de ventanas
     lastInviteFrom[key] = ns.now()
@@ -447,8 +483,8 @@ local function onInvite(text, reply, fromLabel)
     for _, inv in pairs(Cm.invites) do
       if inv.match and inv.match(fromLabel) and (inv.state == "sent" or inv.state == "noaddon") then
         inv.state = (f[2] == "busy" or f[2] == "same") and f[2] or "ok"
-        local msg = inv.state == "ok" and ("Invitación entregada a " .. inv.c.label .. ". Le ha salido la ventana para unirse.")
-          or (inv.state == "busy" and (inv.c.label .. " ya está en otra comunidad.") or (inv.c.label .. " ya es de tu comunidad."))
+        local msg = inv.state == "ok" and (T("Invitación entregada a ") .. inv.c.label .. T(". Le ha salido la ventana para unirse."))
+          or (inv.state == "busy" and (inv.c.label .. T(" ya está en otra comunidad.")) or (inv.c.label .. T(" ya es de tu comunidad.")))
         ns.notify("community", msg)
         ns.fire("INVITES")
       end
@@ -471,19 +507,19 @@ end)
 
 if StaticPopupDialogs then
   StaticPopupDialogs["KODEPVP_INVITE"] = {
-    text = "%s te invita a su comunidad de KODE PvP:\n\n|cffffd100%s|r\n\n¿Quieres unirte?",
-    button1 = "Unirme", button2 = "Ahora no",
+    text = T("%s te invita a su comunidad de KODE PvP:\n\n|cffffd100%s|r\n\n¿Quieres unirte?"),
+    button1 = T("Unirme"), button2 = T("Ahora no"),
     OnAccept = function(self, data)
       local d = data or (self and self.data)
       if not d then return end
       local ok, err = Cm.join(d.code)
-      ns.out(ok and ("Te has unido a «" .. d.name .. "». Sincronizando...") or ("|cffff4040" .. tostring(err) .. "|r"))
+      ns.out(ok and (T("Te has unido a «") .. d.name .. T("». Sincronizando...")) or ("|cffff4040" .. tostring(err) .. "|r"))
     end,
     timeout = 120, whileDead = true, hideOnEscape = true,
   }
   StaticPopupDialogs["KODEPVP_INVITE_WHISPER"] = {
-    text = "%s no ha respondido: puede que no tenga KODE PvP o que no esté conectado con ese personaje.\n\n¿Le mando el código por susurro?",
-    button1 = "Enviar susurro", button2 = "No",
+    text = T("%s no ha respondido: puede que no tenga KODE PvP o que no esté conectado con ese personaje.\n\n¿Le mando el código por susurro?"),
+    button1 = T("Enviar susurro"), button2 = T("No"),
     OnAccept = function(self, data) local c = data or (self and self.data); if c then Cm.whisper(c) end end,
     timeout = 0, whileDead = true, hideOnEscape = true,
   }
@@ -496,8 +532,20 @@ ns.listen("READY", function()
   if ns.db.community and ns.db.community.id == "AD999999" then
     ns.db.community = nil
     C_Timer.After(7, function()
-      ns.out("|cffffd100La comunidad creada con la 0.17.0 tenía un código defectuoso (KODE-AD99-9999). Créala de nuevo: tendrá un código único.|r")
+      ns.out(T("|cffffd100La comunidad creada con la 0.17.0 tenía un código defectuoso (KODE-AD99-9999). Créala de nuevo: tendrá un código único.|r"))
     end)
   end
   Cm.apply()
+  -- (1.0.2) Sin comunidad: recordar (pocas veces) que existe la publica
+  if not Cm.id() then
+    ns.db.pubHint = (ns.db.pubHint or 0) + 1
+    if ns.db.pubHint <= 3 then
+      C_Timer.After(12, function()
+        if not Cm.id() then
+          ns.out(T("|cffffd100¿Sin comunidad?|r Únete a la comunidad pública de KODE PvP con un clic: /kpvp → Comunidad → «Unirme a la pública»."))
+        end
+      end)
+    end
+  end
 end)
+end) -- ns.defer

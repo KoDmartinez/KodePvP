@@ -2,6 +2,8 @@
 -- Cada registro tiene id "BattleTag:secuencia". Los registros no se modifican
 -- nunca: los saldos y estados se calculan siempre a partir de ellos (Rules.lua).
 local ADDON, ns = ...
+local T = ns.T
+ns.defer(function() -- (1.0.2) se ejecuta en ADDON_LOADED (Boot.lua)
 local L = {}
 ns.Ledger = L
 
@@ -49,7 +51,7 @@ L.MAX_FIELD = 5000  -- tamano maximo de un campo
 function L.decode(s)
   -- Nada de secuencias "|" (colores, iconos, enlaces) ni registros enormes: los
   -- registros buenos nunca las llevan (ns.clean las quita al crearlos)
-  if type(s) ~= "string" or #s > L.MAX_LEN or s:find("|", 1, true) or s:find("[%c]") then return nil end
+  if type(s) ~= "string" or #s > L.MAX_LEN or s:find("|", 1, true) or s:find(T("[%c]")) then return nil end
   local p = ns.split(s, "~")
   for i = 1, #p do if #p[i] > L.MAX_FIELD then return nil end end
   local r = { t = p[1], id = p[2], ts = tonumber(p[3]) }
@@ -216,3 +218,4 @@ ns.listen("READY", function()
   end
   L.create("C", { char = me.char, class = me.class, fac = me.fac })
 end)
+end) -- ns.defer

@@ -8,6 +8,8 @@
 -- El jugador se identifica por la huella de su llave publica (no por su BattleTag):
 -- nadie puede publicar a nombre de otro y no se comparte el BattleTag.
 local ADDON, ns = ...
+local T = ns.T
+ns.defer(function() -- (1.0.2) se ejecuta en ADDON_LOADED (Boot.lua)
 local G = {}
 ns.Global = G
 
@@ -249,3 +251,4 @@ ns.listen("REALMTYPE", function() joinChannel() end)
 ns.on("CHANNEL_UI_UPDATE", function() if ns.Comm and ns.Comm.hideChannel then ns.Comm.hideChannel(chanName()) end end)
 -- al cambiar tus numeros se publica (como mucho cada 2 minutos)
 ns.listen("V_CONFIRMED", function() G.publish(false) end)
+end) -- ns.defer

@@ -1,4 +1,4 @@
-KODE PvP v1.0.1
+KODE PvP v1.0.2
 ===============
 
 PvP de mundo abierto y duelos: tus estadísticas contra cualquier jugador, lista

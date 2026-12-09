@@ -1,6 +1,8 @@
 -- KODE PvP - Resumen (pantalla principal estilo SCADA): indicadores, barras y
 -- pilotos de estado. Los colores salen del tema elegido (Theme.lua).
 local ADDON, ns = ...
+local T = ns.T
+ns.defer(function() -- (1.0.2) se ejecuta en ADDON_LOADED (Boot.lua)
 local D = {}
 ns.Dash = D
 
@@ -159,7 +161,7 @@ end
 local function setLine(f, text, fn, tip)
   f:SetText(text or "")
   if f.btn then
-    f.btn.fn, f.btn.tip = fn, tip or (fn and "Clic: ver su ficha") or nil
+    f.btn.fn, f.btn.tip = fn, tip or (fn and T("Clic: ver su ficha")) or nil
     if fn and text and text ~= "" then f.btn:Show() else f.btn:Hide() end
   end
 end
@@ -195,29 +197,29 @@ function D.build(parent, W)
   panel:SetSize(W, 476)
   D.panel = panel
   -- Fila 1: indicadores
-  D.tWorld = clickable(tile(0, "PUNTOS MUNDO"), function() go("world") end, "Clic: ranking de mundo abierto")
-  D.tDuel = clickable(tile((tw + 6), "PUNTOS DUELOS"), function() go("duel") end, "Clic: ranking de duelos")
-  D.tCoins = clickable(tile((tw + 6) * 2, "MONEDAS"), function() go("shop:log") end, "Clic: tus movimientos de monedas")
-  D.tMAD = clickable(tile((tw + 6) * 3, "MUNDO  M / A / D"), function() go("history") end, "Clic: historial de combates")
-  D.tRatio = clickable(tile((tw + 6) * 4, "RATIO MUNDO"), function() go("stats") end, "Clic: estadísticas")
-  D.tStreak = clickable(tile((tw + 6) * 5, "RACHA"), function() go("ficha") end, "Clic: tu ficha")
+  D.tWorld = clickable(tile(0, T("PUNTOS MUNDO")), function() go("world") end, T("Clic: ranking de mundo abierto"))
+  D.tDuel = clickable(tile((tw + 6), T("PUNTOS DUELOS")), function() go("duel") end, T("Clic: ranking de duelos"))
+  D.tCoins = clickable(tile((tw + 6) * 2, "MONEDAS"), function() go(T("shop:log")) end, T("Clic: tus movimientos de monedas"))
+  D.tMAD = clickable(tile((tw + 6) * 3, T("MUNDO  M / A / D")), function() go("history") end, T("Clic: historial de combates"))
+  D.tRatio = clickable(tile((tw + 6) * 4, T("RATIO MUNDO")), function() go("stats") end, T("Clic: estadísticas"))
+  D.tStreak = clickable(tile((tw + 6) * 5, "RACHA"), function() go("ficha") end, T("Clic: tu ficha"))
   -- Fila 2: rango y facciones | misiones
-  local left = clickable(box(panel, 0, -70, half, 130, "RANGO Y FACCIONES"), function() go("stats") end, "Clic: estadísticas por facción")
+  local left = clickable(box(panel, 0, -70, half, 130, T("RANGO Y FACCIONES")), function() go("stats") end, T("Clic: estadísticas por facción"))
   D.rankBar = bar(left, 8, -26, half - 16, 20)
   D.facBar = bar(left, 8, -60, half - 16, 20)
   D.facBar.fill2:Show()
   D.terr = fs(left, 11, "")
   D.terr:SetPoint("TOPLEFT", 8, -94)
   D.terr:SetWidth(half - 16)
-  local right = clickable(box(panel, half + 6, -70, half, 130, "MISIONES DE HOY"), function() go("shop:missions") end, "Clic: todas las misiones")
+  local right = clickable(box(panel, half + 6, -70, half, 130, T("MISIONES DE HOY")), function() go(T("shop:missions")) end, T("Clic: todas las misiones"))
   D.mis = {}
   for i = 1, 5 do D.mis[i] = bar(right, 8, -24 - (i - 1) * 20, half - 16, 17) end
   -- Fila 3: recompensas activas | enemigos mas buscados
-  D.bounties = clickable(listBoxAt(panel, 0, -206, half, 130, "RECOMPENSAS ACTIVAS", 5), function() go("shop:bounties") end, "Clic: recompensas por cabeza")
-  D.wanted = clickable(listBoxAt(panel, half + 6, -206, half, 130, "ENEMIGOS MÁS BUSCADOS", 5), function() go("enemies") end, "Clic: lista de enemigos")
+  D.bounties = clickable(listBoxAt(panel, 0, -206, half, 130, T("RECOMPENSAS ACTIVAS"), 5), function() go(T("shop:bounties")) end, T("Clic: recompensas por cabeza"))
+  D.wanted = clickable(listBoxAt(panel, half + 6, -206, half, 130, T("ENEMIGOS MÁS BUSCADOS"), 5), function() go("enemies") end, T("Clic: lista de enemigos"))
   -- Fila 4: conectados ahora | territorio y rastreos
-  D.online = clickable(listBoxAt(panel, 0, -342, half, 130, "CONECTADOS AHORA", 5), function() go("community") end, "Clic: miembros de la comunidad")
-  D.live = clickable(listBoxAt(panel, half + 6, -342, half, 130, "TERRITORIO Y RASTREOS", 5), function() go("territory") end, "Clic: territorio")
+  D.online = clickable(listBoxAt(panel, 0, -342, half, 130, T("CONECTADOS AHORA"), 5), function() go("community") end, T("Clic: miembros de la comunidad"))
+  D.live = clickable(listBoxAt(panel, half + 6, -342, half, 130, T("TERRITORIO Y RASTREOS"), 5), function() go("territory") end, T("Clic: territorio"))
   return panel
 end
 
@@ -276,8 +278,8 @@ end
 
 local function agoShort(ts)
   local d = ns.now() - (ts or 0)
-  if d < 60 then return "ahora" elseif d < 3600 then return math.floor(d / 60) .. " min" elseif d < 86400 then return math.floor(d / 3600) .. " h" end
-  return math.floor(d / 86400) .. " d"
+  if d < 60 then return T("ahora") elseif d < 3600 then return math.floor(d / 60) .. T(" min") elseif d < 86400 then return math.floor(d / 3600) .. T(" h") end
+  return math.floor(d / 86400) .. T(" d")
 end
 
 function D.refresh(res)
@@ -292,19 +294,19 @@ function D.refresh(res)
 
   -- Indicadores
   D.tWorld.value:SetText(num(w.points)); D.tWorld.sub:SetText(rankName)
-  D.tDuel.value:SetText(num(d.points)); D.tDuel.sub:SetText(d.wins .. " V / " .. d.losses .. " D")
-  D.tCoins.value:SetText(ns.coin() .. " " .. tostring(ns.Economy and ns.Economy.balance() or 0)); D.tCoins.sub:SetText("Tienda y misiones")
-  D.tMAD.value:SetText(w.wins .. " / " .. (w.assists or 0) .. " / " .. w.losses); D.tMAD.sub:SetText("muertes / asist. / derrotas")
+  D.tDuel.value:SetText(num(d.points)); D.tDuel.sub:SetText(d.wins .. T(" V / ") .. d.losses .. T(" D"))
+  D.tCoins.value:SetText(ns.coin() .. " " .. tostring(ns.Economy and ns.Economy.balance() or 0)); D.tCoins.sub:SetText(T("Tienda y misiones"))
+  D.tMAD.value:SetText(w.wins .. " / " .. (w.assists or 0) .. " / " .. w.losses); D.tMAD.sub:SetText(T("muertes / asist. / derrotas"))
   D.tRatio.value:SetText(w.losses > 0 and string.format("%.2f", w.wins / w.losses) or (w.wins > 0 and (w.wins .. "/0") or "-"))
-  D.tRatio.sub:SetText("muertes por derrota")
-  D.tStreak.value:SetText(tostring(P.streak or 0)); D.tStreak.sub:SetText("mejor: " .. (P.best or 0))
+  D.tRatio.sub:SetText(T("muertes por derrota"))
+  D.tStreak.value:SetText(tostring(P.streak or 0)); D.tStreak.sub:SetText(T("mejor: ") .. (P.best or 0))
 
   -- Rango
   local from = ns.Rules.RANKS[idx] and ns.Rules.RANKS[idx][1] or 0
   if nextPts then
     setBar(D.rankBar, (w.points - from) / math.max(1, nextPts - from), rankName, num(w.points) .. " / " .. nextPts .. "  » " .. nextName)
   else
-    setBar(D.rankBar, 1, rankName, "rango máximo")
+    setBar(D.rankBar, 1, rankName, T("rango máximo"))
   end
   -- Facciones (muertes y puntos de la temporada)
   local a, h = res.factions.Alliance or { points = 0, wins = 0 }, res.factions.Horde or { points = 0, wins = 0 }
@@ -316,7 +318,7 @@ function D.refresh(res)
   D.facBar.right:SetText(string.format("(%d)  %s Horda", h.wins or 0, num(h.points)))
   local cnt = { Alliance = 0, Horde = 0, Disputada = 0, Neutral = 0 }
   for _, t in pairs(res.territory or {}) do cnt[t.owner] = (cnt[t.owner] or 0) + 1 end
-  D.terr:SetText(string.format("Puntos de control:  |cff4a8cffAlianza %d|r   |cffff4a4aHorda %d|r   |cffffd100En disputa %d|r   |cff999999Neutrales %d|r",
+  D.terr:SetText(string.format(T("Puntos de control:  |cff4a8cffAlianza %d|r   |cffff4a4aHorda %d|r   |cffffd100En disputa %d|r   |cff999999Neutrales %d|r"),
     cnt.Alliance, cnt.Horde, cnt.Disputada, cnt.Neutral))
 
   -- Misiones de hoy
@@ -328,7 +330,7 @@ function D.refresh(res)
     if m then
       local done = eco.dailyDone and eco.dailyDone[me .. "|" .. tostring(eco.today) .. "|" .. m.id]
       local p = math.min(m.need, math.floor(prog[m.metric] or 0))
-      setBar(b, done and 1 or p / math.max(1, m.need), m.text, done and "|cff40ff40Hecha|r" or (p .. "/" .. m.need .. "  +" .. m.reward))
+      setBar(b, done and 1 or p / math.max(1, m.need), m.text, done and T("|cff40ff40Hecha|r") or (p .. "/" .. m.need .. "  +" .. m.reward))
       b:Show()
     else
       b:Hide()
@@ -344,10 +346,10 @@ function D.refresh(res)
     if b then
       local tp = (ns.db.players or {})[b.target] or {}
       local who = tp.char and ns.fullName(tp.char) or ns.short(b.target)
-      setLine(f, string.format("%s%s|r  |cffffd100%s %d|r  |cff999999puesta por %s · %s|r", ns.classIcon and ns.classIcon(tp.class, 14) or "",
+      setLine(f, string.format(T("%s%s|r  |cffffd100%s %d|r  |cff999999puesta por %s · %s|r"), ns.classIcon and ns.classIcon(tp.class, 14) or "",
         who, ns.coin(), b.amount, ns.short(b.buyer), agoShort(b.ts)), playerLink(b.target))
     else
-      setLine(f, i == 1 and "|cff999999No hay recompensas activas. Pon una en la Tienda.|r" or "")
+      setLine(f, i == 1 and T("|cff999999No hay recompensas activas. Pon una en la Tienda.|r") or "")
     end
   end
 
@@ -359,11 +361,11 @@ function D.refresh(res)
     if e then
       local kos = ns.db.kos and e.char and ns.db.kos[ns.charKey(e.char) or ""]
       local seen = e.last and agoShort(e.last) or "-"
-      setLine(f, string.format("%s%s%s|r  |cffff6060x%d|r  |cff999999visto %s%s|r", ns.classIcon and ns.classIcon(e.class, 14) or "",
+      setLine(f, string.format(T("%s%s%s|r  |cffff6060x%d|r  |cff999999visto %s%s|r"), ns.classIcon and ns.classIcon(e.class, 14) or "",
         kos and "|cffff4040" or "", ns.fullName(e.char or "?"), e.kills or 0, seen, e.zone and (" · " .. ns.zoneName(e.zone)) or ""),
-        function() go("enemies") end, kos and "En tu lista de matar a la vista. Clic: lista de enemigos" or "Clic: lista de enemigos")
+        function() go("enemies") end, kos and T("En tu lista de matar a la vista. Clic: lista de enemigos") or T("Clic: lista de enemigos"))
     else
-      setLine(f, i == 1 and "|cff999999Nadie os ha matado todavía.|r" or "")
+      setLine(f, i == 1 and T("|cff999999Nadie os ha matado todavía.|r") or "")
     end
   end
 
@@ -379,13 +381,13 @@ function D.refresh(res)
   for i, f in ipairs(D.online.lines) do
     local e = on[i]
     if i == 5 and #on > 5 then
-      setLine(f, string.format("|cff999999... y %d más|r", #on - 4), function() go("community") end, "Clic: miembros")
+      setLine(f, string.format(T("|cff999999... y %d más|r"), #on - 4), function() go("community") end, T("Clic: miembros"))
     elseif e then
       local p = e.p
       setLine(f, string.format("%s%s  |cff999999nv %s · %s|r", ns.classIcon and ns.classIcon(p.class, 14) or "", ns.fullName(p.char or ns.short(e.tag)),
         ns.S(p.lvl), (p.zone and p.zone ~= "") and ns.zoneName(p.zone) or "-"), playerLink(e.tag))
     else
-      setLine(f, i == 1 and "|cff999999Nadie conectado.|r" or "")
+      setLine(f, i == 1 and T("|cff999999Nadie conectado.|r") or "")
     end
   end
 
@@ -400,14 +402,14 @@ function D.refresh(res)
   table.sort(lines, function(x, y) return x.ts > y.ts end)
   for _, tr in ipairs(eco.active and eco.active.track or {}) do
     if not tr.blocked then
-      table.insert(lines, 1, { text = string.format("|cffb070ffRastreo:|r %s sigue a %s · %d min", ns.short(tr.buyer), ns.short(tr.target),
+      table.insert(lines, 1, { text = string.format(T("|cffb070ffRastreo:|r %s sigue a %s · %d min"), ns.short(tr.buyer), ns.short(tr.target),
         math.max(1, math.floor(((tr.to or 0) - ns.now()) / 60 + 0.5))), fn = playerLink(tr.target) })
     end
   end
   for i, f in ipairs(D.live.lines) do
     local e = lines[i]
-    if e then setLine(f, e.text, e.fn, "Clic: ver más")
-    else setLine(f, i == 1 and "|cff999999Todo tranquilo: ni disputas ni rastreos.|r" or "") end
+    if e then setLine(f, e.text, e.fn, T("Clic: ver más"))
+    else setLine(f, i == 1 and T("|cff999999Todo tranquilo: ni disputas ni rastreos.|r") or "") end
   end
 end
 
@@ -418,24 +420,24 @@ function D.refreshLive(res)
   local me = ns.me.tag
   local eco = res.eco or {}
   local n = ns.Comm and ns.Comm.activeCount() or 0
-  setLamp(stats.l[1], n > 0 and "ok" or "warn", "Sincronización: " .. n .. " conectado(s)")
-  setLamp(stats.l[2], "ok", "Comunidad: reino " .. (ns.me.rt == "pve" and "PvE" or "PvP"))
+  setLamp(stats.l[1], n > 0 and "ok" or "warn", T("Sincronización: ") .. n .. T(" conectado(s)"))
+  setLamp(stats.l[2], "ok", T("Comunidad: reino ") .. (ns.me.rt == "pve" and "PvE" or "PvP"))
   local layer = ns.Radar and ns.Radar.myLayer and ns.Radar.myLayer()
-  setLamp(stats.l[3], layer and "ok" or "off", layer and "Capa detectada" or "Capa sin detectar")
+  setLamp(stats.l[3], layer and "ok" or "off", layer and T("Capa detectada") or T("Capa sin detectar"))
   local shield = eco.active and eco.active.shield and eco.active.shield[me]
-  setLamp(stats.l[4], shield and "ok" or "off", shield and "Escudo activo" or "Sin escudo")
+  setLamp(stats.l[4], shield and "ok" or "off", shield and T("Escudo activo") or T("Sin escudo"))
   local bounty = ns.Economy and ns.Economy.bountyOn(me) or 0
-  setLamp(stats.l[5], bounty > 0 and "bad" or "off", bounty > 0 and ("Recompensa por ti: " .. bounty) or "Sin recompensa por ti")
+  setLamp(stats.l[5], bounty > 0 and "bad" or "off", bounty > 0 and (T("Recompensa por ti: ") .. bounty) or T("Sin recompensa por ti"))
   local tracked = false
   for _, t in ipairs(eco.active and eco.active.track or {}) do if t.target == me and not t.blocked then tracked = true end end
-  setLamp(stats.l[6], tracked and "bad" or "off", tracked and "¡Te están rastreando!" or "Nadie te rastrea")
+  setLamp(stats.l[6], tracked and "bad" or "off", tracked and T("¡Te están rastreando!") or T("Nadie te rastrea"))
   local enemies = 0
   for _, sg in pairs(ns.Radar and ns.Radar.sightings or {}) do
     if sg.zone == ns.me.zone and ns.now() - sg.ts <= 120 then enemies = enemies + 1 end
   end
-  setLamp(stats.l[7], enemies > 0 and "warn" or "off", "Enemigos en tu zona: " .. enemies)
+  setLamp(stats.l[7], enemies > 0 and "warn" or "off", T("Enemigos en tu zona: ") .. enemies)
   local newer = ns.newestVersion and ns.cmpVersion(ns.newestVersion, ns.VERSION) > 0
-  setLamp(stats.l[8], newer and "warn" or "ok", newer and ("Hay versión nueva: " .. ns.newestVersion) or ("Versión " .. ns.VERSION .. " al día"))
+  setLamp(stats.l[8], newer and "warn" or "ok", newer and (T("Hay versión nueva: ") .. ns.newestVersion) or (T("Versión ") .. ns.VERSION .. T(" al día")))
   -- Actividad reciente (clic: ficha del jugador)
   local ev = {}
   for _, v in ipairs(res.victories or {}) do
@@ -443,20 +445,20 @@ function D.refreshLive(res)
       local names = {}
       for _, wn in ipairs(v.winners) do names[#names + 1] = ns.short(wn.tag) end
       ev[#ev + 1] = { ts = v.ts, tag = v.winners[1] and v.winners[1].tag, text = table.concat(names, ", ") .. " » " .. ns.short(v.victim.tag) ..
-        (v.kind == "duel" and " (duelo)" or "") }
+        (v.kind == "duel" and T(" (duelo)") or "") }
     end
   end
   for _, k in ipairs(res.unvKills or {}) do
-    if k.role ~= "assist" then ev[#ev + 1] = { ts = k.ts, tag = k.tag, text = ns.short(k.tag) .. " » " .. ns.fullName(k.vchar) .. " |cff999999(sin addon)|r" } end
+    if k.role ~= "assist" then ev[#ev + 1] = { ts = k.ts, tag = k.tag, text = ns.short(k.tag) .. " » " .. ns.fullName(k.vchar) .. T(" |cff999999(sin addon)|r") } end
   end
   for _, dd in ipairs(res.unvDeaths or {}) do
-    ev[#ev + 1] = { ts = dd.ts, tag = dd.tag, text = "|cffff6060" .. ns.short(dd.tag) .. " ha muerto|r" .. (dd.zone and (" en " .. ns.zoneName(dd.zone)) or "") }
+    ev[#ev + 1] = { ts = dd.ts, tag = dd.tag, text = "|cffff6060" .. ns.short(dd.tag) .. T(" ha muerto|r") .. (dd.zone and (T(" en ") .. ns.zoneName(dd.zone)) or "") }
   end
   table.sort(ev, function(x, y) return x.ts > y.ts end)
   for i, f in ipairs(stats.act.lines) do
     local e = ev[i]
     if e then setLine(f, "|cff999999" .. fmtTime(e.ts) .. "|r  " .. e.text, playerLink(e.tag))
-    else setLine(f, i == 1 and "|cff999999Todavía no hay combates.|r" or "") end
+    else setLine(f, i == 1 and T("|cff999999Todavía no hay combates.|r") or "") end
   end
   -- Marcador semanal: los 3 primeros y tu puesto
   local lists = D.weekly(res)
@@ -467,10 +469,10 @@ function D.refreshLive(res)
     for i = 1, 3 do
       local e = l[i]
       local medal = i == 1 and "|cffffd100" or (i == 2 and "|cffc0c0c0" or "|cffcd7f32")
-      if e then setLine(lb.lines[i], string.format("%s%d.|r %s  |cffffffff%s|r puntos", medal, i, ns.short(e.tag), num(e.pts)), playerLink(e.tag))
-      else setLine(lb.lines[i], i == 1 and "|cff999999Nadie ha puntuado todavía esta semana.|r" or "") end
+      if e then setLine(lb.lines[i], string.format(T("%s%d.|r %s  |cffffffff%s|r puntos"), medal, i, ns.short(e.tag), num(e.pts)), playerLink(e.tag))
+      else setLine(lb.lines[i], i == 1 and T("|cff999999Nadie ha puntuado todavía esta semana.|r") or "") end
     end
-    setLine(lb.lines[4], mine and string.format("|cff999999Tú: puesto %d de %d|r", mine, #l) or "|cff999999Tú: sin puntos esta semana|r")
+    setLine(lb.lines[4], mine and string.format(T("|cff999999Tú: puesto %d de %d|r"), mine, #l) or T("|cff999999Tú: sin puntos esta semana|r"))
   end
 end
 
@@ -500,7 +502,7 @@ local FAC_RGB = { Alliance = { 0.29, 0.55, 1 }, Horde = { 1, 0.29, 0.29 } }
 function D.buildStats(parent, W)
   W = (W or 798) - 26 -- (0.17.4) con barra de desplazamiento
   local half = math.floor((W - 10) / 2)
-  local sf = CreateFrame("ScrollFrame", nil, parent, "UIPanelScrollFrameTemplate")
+  local sf = CreateFrame("ScrollFrame", nil, parent, T("UIPanelScrollFrameTemplate"))
   sf:SetSize(W, 470)
   stats = CreateFrame("Frame", nil, sf)
   stats:SetSize(W, 760)
@@ -530,10 +532,10 @@ function D.buildStats(parent, W)
     local function t(j, label) return tile(x + (tw + 6) * (j - 1), label, stats, -48, tw, 56) end
     c.tKills = t(1, "MUERTES")
     c.tTerr = t(2, "TERRITORIO")
-    c.tCtrl = t(3, "POR CONTROL")
+    c.tCtrl = t(3, T("POR CONTROL"))
     c.tPlayers = t(4, "JUGADORES")
-    c.top = listBox(stats, x, -110, half, 122, "MEJORES JUGADORES", 5)
-    c.kills = listBox(stats, x, -238, half, 134, "ÚLTIMAS VÍCTIMAS", 5)
+    c.top = listBox(stats, x, -110, half, 122, T("MEJORES JUGADORES"), 5)
+    c.kills = listBox(stats, x, -238, half, 134, T("ÚLTIMAS VÍCTIMAS"), 5)
     stats.col[fac] = c
   end
   -- separador central
@@ -542,7 +544,7 @@ function D.buildStats(parent, W)
   stats.sep:SetPoint("TOPLEFT", half + 4, 0)
   stats.sep:SetSize(2, 372)
   -- (0.17.4) Debajo: actividad reciente, estado y marcador semanal (antes en el Resumen)
-  stats.act = listBoxAt(stats, 0, -384, half, 160, "ACTIVIDAD RECIENTE", 7)
+  stats.act = listBoxAt(stats, 0, -384, half, 160, T("ACTIVIDAD RECIENTE"), 7)
   local st = box(stats, half + 10, -384, half, 160, "ESTADO")
   stats.l = {}
   for i = 1, 8 do
@@ -552,15 +554,15 @@ function D.buildStats(parent, W)
   stats.week = {}
   for k, kind in ipairs({ "world", "duel" }) do
     stats.week[kind] = listBoxAt(stats, (k - 1) * (half + 10), -552, half, 104,
-      kind == "world" and "MARCADOR SEMANAL · MUNDO" or "MARCADOR SEMANAL · DUELOS", 4)
+      kind == "world" and T("MARCADOR SEMANAL · MUNDO") or T("MARCADOR SEMANAL · DUELOS"), 4)
   end
   return sf
 end
 
 local function ago(ts)
   local d = ns.now() - (ts or 0)
-  if d < 60 then return "ahora" elseif d < 3600 then return math.floor(d / 60) .. " min" elseif d < 86400 then return math.floor(d / 3600) .. " h" end
-  return math.floor(d / 86400) .. " d"
+  if d < 60 then return T("ahora") elseif d < 3600 then return math.floor(d / 60) .. T(" min") elseif d < 86400 then return math.floor(d / 3600) .. T(" h") end
+  return math.floor(d / 86400) .. T(" d")
 end
 
 local function classOf(tag, char)
@@ -574,7 +576,7 @@ end
 local function nameWithIcon(char, tag, class, fac)
   local name = (char and char ~= "" and ns.fullName(char)) or (tag and ns.short(tag)) or "?"
   local rgb = FAC_RGB[fac]
-  local col = rgb and string.format("|cff%02x%02x%02x", rgb[1] * 255, rgb[2] * 255, rgb[3] * 255) or "|cffdddddd"
+  local col = rgb and string.format(T("|cff%02x%02x%02x"), rgb[1] * 255, rgb[2] * 255, rgb[3] * 255) or "|cffdddddd"
   return ns.classIcon(class, 14) .. col .. name .. "|r"
 end
 
@@ -605,7 +607,7 @@ function D.refreshStats(res)
     if k.role ~= "assist" and kills[k.fac] then
       local other = k.fac == "Alliance" and "Horde" or "Alliance"
       table.insert(kills[k.fac], { ts = k.ts, tag = k.tag, text = nameWithIcon(k.char, k.tag, classOf(k.tag, k.char), k.fac) .. "  »  " ..
-        nameWithIcon(k.vchar, nil, classOf(nil, k.vchar), other) .. " |cff999999(sin addon)|r" })
+        nameWithIcon(k.vchar, nil, classOf(nil, k.vchar), other) .. T(" |cff999999(sin addon)|r") })
     end
   end
   for _, fac in ipairs(FACS) do
@@ -614,7 +616,7 @@ function D.refreshStats(res)
     -- cabecera con el color de la faccion
     local rgb = FAC_RGB[fac]
     c.head.bg:SetColorTexture(rgb[1], rgb[2], rgb[3], 0.22)
-    c.big:SetText(num(f.points) .. " pts")
+    c.big:SetText(num(f.points) .. T(" pts"))
     local list = kills[fac]
     table.sort(list, function(a, b) return a.ts > b.ts end)
     local zones, best, bestN = {}, nil, 0
@@ -624,13 +626,13 @@ function D.refreshStats(res)
         if zones[k.zone] > bestN then best, bestN = k.zone, zones[k.zone] end
       end
     end
-    c.sub:SetText(best and ("Donde más mata: " .. best .. " (" .. bestN .. ")") or "Puntos de la facción esta temporada")
-    c.tKills.value:SetText(tostring(f.wins or 0)); c.tKills.sub:SetText(#list .. " registradas")
-    c.tTerr.value:SetText(tostring(terrCount[fac])); c.tTerr.sub:SetText("puntos controlados")
+    c.sub:SetText(best and (T("Donde más mata: ") .. best .. " (" .. bestN .. ")") or T("Puntos de la facción esta temporada"))
+    c.tKills.value:SetText(tostring(f.wins or 0)); c.tKills.sub:SetText(#list .. T(" registradas"))
+    c.tTerr.value:SetText(tostring(terrCount[fac])); c.tTerr.sub:SetText(T("puntos controlados"))
     c.tCtrl.value:SetText(num(f.ctrlPts or 0))
     local disc = ns.Rules._preContrib and ns.Rules.discountAt(ns.Rules._preContrib, fac, ns.now()) or 0
-    c.tCtrl.sub:SetText(math.floor((f.ctrlMin or 0) / 60) .. " h · tienda -" .. math.floor(disc * 100 + 0.5) .. " %")
-    c.tPlayers.value:SetText(tostring(players[fac])); c.tPlayers.sub:SetText(online[fac] .. " conectado(s)")
+    c.tCtrl.sub:SetText(math.floor((f.ctrlMin or 0) / 60) .. T(" h · tienda -") .. math.floor(disc * 100 + 0.5) .. " %")
+    c.tPlayers.value:SetText(tostring(players[fac])); c.tPlayers.sub:SetText(online[fac] .. T(" conectado(s)"))
     -- mejores jugadores de la faccion
     local top = {}
     for tag, s in pairs(res.standings or {}) do
@@ -643,16 +645,16 @@ function D.refreshStats(res)
       if e then
         local p = ns.db.players[e.tag] or {}
         local w = e.s.world
-        setLine(c.top.lines[i], (i <= 3 and ns.Rules.medalIcon and ns.Rules.medalIcon(i, 14) or "") .. string.format("%d. %s  |cff999999%s|r   |cffffd100%s pts|r   %d M · %d A · %d D", i,
+        setLine(c.top.lines[i], (i <= 3 and ns.Rules.medalIcon and ns.Rules.medalIcon(i, 14) or "") .. string.format(T("%d. %s  |cff999999%s|r   |cffffd100%s pts|r   %d M · %d A · %d D"), i,
           nameWithIcon(e.s.char or p.char, e.tag, p.class, fac), ns.Rules.rankOf(w.points), num(w.points), w.wins, w.assists or 0, w.losses), playerLink(e.tag))
       else
-        setLine(c.top.lines[i], i == 1 and "|cff999999Nadie ha puntuado todavía.|r" or "")
+        setLine(c.top.lines[i], i == 1 and T("|cff999999Nadie ha puntuado todavía.|r") or "")
       end
     end
     for i = 1, 5 do
       local k = list[i]
-      setLine(c.kills.lines[i], k and ("|cff999999" .. ago(k.ts) .. "|r  " .. k.text .. (k.zone and ("  |cff999999" .. k.zone .. "|r") or ""))
-        or (i == 1 and "|cff999999Todavía no ha matado a nadie.|r" or ""), k and playerLink(k.tag) or nil)
+      setLine(c.kills.lines[i], k and ("|cff999999" .. ago(k.ts) .. "|r  " .. k.text .. (k.zone and (T("  |cff999999") .. k.zone .. "|r") or ""))
+        or (i == 1 and T("|cff999999Todavía no ha matado a nadie.|r") or ""), k and playerLink(k.tag) or nil)
     end
   end
   D.refreshLive(res)
@@ -667,7 +669,7 @@ function D.openPlayer(tag)
   if not res or not tag then return end
   local UI = ns.UI
   if not card then
-    card = UI.makeWindow("KodePvPPlayerFrame", 920, 830, "Ficha", "DIALOG")
+    card = UI.makeWindow("KodePvPPlayerFrame", 920, 830, T("Ficha"), "DIALOG")
     local CW = 712
     local function at(f, x, y) f:ClearAllPoints(); f:SetPoint("TOPLEFT", card, "TOPLEFT", x, y) end
     -- Cabecera grande: retrato de clase, nombre, faccion, rango y estado
@@ -707,18 +709,18 @@ function D.openPlayer(tag)
     card.lblPer = fs(card, 11, "")
     card.lblPer:SetPoint("TOPLEFT", card, "TOPLEFT", 24 + 5 * (tw + 6) + 2, -140)
     card.lblPer:SetText("|cffb070ffPERSONAL|r")
-    for i, l in ipairs({ "PUNTOS MUNDO", "PUNTOS DUELOS", "M / A / D", "RATIO", "MONEDAS", "M / D TOTAL" }) do
+    for i, l in ipairs({ T("PUNTOS MUNDO"), T("PUNTOS DUELOS"), T("M / A / D"), "RATIO", "MONEDAS", T("M / D TOTAL") }) do
       card.t[i] = tile(0, l, card, 0, tw, 60)
       at(card.t[i], 24 + (i - 1) * (tw + 6), -156)
     end
-    card.fights = listBox(card, 0, 0, 440, 218, "COMBATES EN LA COMUNIDAD", 10)
+    card.fights = listBox(card, 0, 0, 440, 218, T("COMBATES EN LA COMUNIDAD"), 10)
     at(card.fights, 24, -224)
-    card.victims = listBox(card, 0, 0, 264, 105, "SUS VÍCTIMAS", 4)
+    card.victims = listBox(card, 0, 0, 264, 105, T("SUS VÍCTIMAS"), 4)
     at(card.victims, 472, -224)
-    card.killers = listBox(card, 0, 0, 264, 105, "QUIÉN LE MATA", 4)
+    card.killers = listBox(card, 0, 0, 264, 105, T("QUIÉN LE MATA"), 4)
     at(card.killers, 472, -337)
     -- Logros: 3 columnas x 4 filas
-    card.achBox = box(card, 0, 0, CW, 172, "LOGROS EN LA COMUNIDAD")
+    card.achBox = box(card, 0, 0, CW, 172, T("LOGROS EN LA COMUNIDAD"))
     at(card.achBox, 24, -450)
     card.ach = {}
     for i = 1, 12 do
@@ -737,14 +739,14 @@ function D.openPlayer(tag)
       card.ach[i] = e
     end
     -- (0.17.4) Minutos en cada punto de control y lista de jugadores para saltar de ficha en ficha
-    card.pts = listBoxAt(card, 0, 0, CW, 150, "MINUTOS EN PUNTOS DE CONTROL", 6)
+    card.pts = listBoxAt(card, 0, 0, CW, 150, T("MINUTOS EN PUNTOS DE CONTROL"), 6)
     at(card.pts, 24, -630)
-    card.rivals = UI.makeButton and UI.makeButton(card, "Mis rivales y lista de matar a la vista", 280, 24)
+    card.rivals = UI.makeButton and UI.makeButton(card, T("Mis rivales y lista de matar a la vista"), 280, 24)
     if card.rivals then
       at(card.rivals, 24, -790)
       card.rivals:SetScript("OnClick", function() if ns.UI.setTab then ns.UI.setTab("personal") end end)
     end
-    card.plist = listBoxAt(card, 0, 0, 160, 774, "JUGADORES CON EL ADDON", 39)
+    card.plist = listBoxAt(card, 0, 0, 160, 774, T("JUGADORES CON EL ADDON"), 39)
     at(card.plist, 748, -40)
     ns.listen("RESULTS", function() if card:IsShown() and card.tag then D.openPlayer(card.tag) end end)
   end
@@ -757,7 +759,7 @@ function D.openPlayer(tag)
   local rank = ns.Rules.rankOf(w.points)
   local fac = s.fac or p.fac
   local online = tag == ns.me.tag or ns.Comm.isOnline(tag)
-  card.title:SetText("Ficha de " .. ns.short(tag))
+  card.title:SetText(T("Ficha de ") .. ns.short(tag))
   -- cabecera
   local rgb = FAC_RGB[fac] or { 0.6, 0.6, 0.6 }
   card.hb.bg:SetColorTexture(rgb[1], rgb[2], rgb[3], 0.25)
@@ -772,20 +774,20 @@ function D.openPlayer(tag)
   end
   local cc = p.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[p.class]
   local ttl = ns.Economy and ns.Economy.titleOf(tag)
-  card.name:SetText(ns.fullName(p.char or s.char or ns.short(tag)) .. (ttl and ("  |cffffd100«" .. ttl .. "»|r") or ""))
+  card.name:SetText(ns.fullName(p.char or s.char or ns.short(tag)) .. (ttl and (T("  |cffffd100«") .. ttl .. T("»|r")) or ""))
   if cc then card.name:SetTextColor(cc.r or 1, cc.g or 1, cc.b or 1) else card.name:SetTextColor(1, 1, 1) end
   local className = p.class and LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[p.class] or ns.S(p.class)
-  card.line2:SetText(string.format("%s%s   ·   nivel %s   ·   %s",
-    ns.facIcon(fac or "Neutral", 16), fac == "Alliance" and "|cff4a8cffAlianza|r" or (fac == "Horde" and "|cffff4a4aHorda|r" or "?"),
+  card.line2:SetText(string.format(T("%s%s   ·   nivel %s   ·   %s"),
+    ns.facIcon(fac or T("Neutral"), 16), fac == "Alliance" and T("|cff4a8cffAlianza|r") or (fac == "Horde" and T("|cffff4a4aHorda|r") or "?"),
     ns.S(p.lvl), className))
   card.line3:SetText(string.format("%s   ·   %s   ·   |cff999999%s%s|r",
-    online and "|cff40ff40Conectado|r" or ("|cff999999Visto " .. UI.ago(p.seen) .. "|r"),
-    p.zone and p.zone ~= "" and ns.zoneName(p.zone) or "-", ns.short(tag), p.ver and ("  ·  v" .. p.ver) or ""))
-  card.banner:SetTexture(ns.FAC_ICON[fac or "Neutral"] or ns.FAC_ICON.Neutral)
+    online and T("|cff40ff40Conectado|r") or (T("|cff999999Visto ") .. UI.ago(p.seen) .. "|r"),
+    p.zone and p.zone ~= "" and ns.zoneName(p.zone) or "-", ns.short(tag), p.ver and (T("  ·  v") .. p.ver) or ""))
+  card.banner:SetTexture(ns.FAC_ICON[fac or T("Neutral")] or ns.FAC_ICON.Neutral)
   card.rankBig:SetText("|cffffd100" .. rank .. "|r")
   local nextName, nextPts = nil, nil
   for _, rk in ipairs(ns.Rules.RANKS or {}) do if rk[1] > w.points then nextName, nextPts = rk[2], rk[1]; break end end
-  card.rankSub:SetText(nextName and string.format("%s / %s » %s", num(w.points), num(nextPts), nextName) or (num(w.points) .. " puntos"))
+  card.rankSub:SetText(nextName and string.format("%s / %s » %s", num(w.points), num(nextPts), nextName) or (num(w.points) .. T(" puntos")))
   -- logros
   local defs, a = res.achDefs or {}, res.ach and res.ach[tag] or {}
   for i, e in ipairs(card.ach) do
@@ -796,24 +798,24 @@ function D.openPlayer(tag)
       local frac = nextG and (v - prev) / math.max(1, nextG - prev) or 1
       local icon = d.icon == "BANNER" and (ns.FAC_ICON[fac or "Alliance"] or ns.FAC_ICON.Alliance) or (d.icon == "COIN" and ns.COIN_TEX) or d.icon
       e.icon:SetTexture(icon); e.icon:SetDesaturated(lvl == 0); e.icon:Show()
-      e.name:SetText(UI.achCell(lvl, #d.tiers, frac, v, nextG):gsub("^(.-|r).*$", "%1") .. " |cffffd100" .. d.name .. "|r")
+      e.name:SetText(UI.achCell(lvl, #d.tiers, frac, v, nextG):gsub("^(.-|r).*$", "%1") .. T(" |cffffd100") .. d.name .. "|r")
       e.prog:SetText(ns.texBar({ { frac, 255, 200, 40 }, { 1 - frac, 70, 70, 70 } }, 80, 8) .. " " ..
-        (nextG and ("|cffbbbbbb" .. v .. "/" .. nextG .. "|r") or "|cff40ff40¡Completado!|r"))
+        (nextG and ("|cffbbbbbb" .. v .. "/" .. nextG .. "|r") or T("|cff40ff40¡Completado!|r")))
     else
       e.name:SetText(""); e.prog:SetText(""); e.icon:Hide()
     end
   end
   card.t[1].value:SetText(num(w.points)); card.t[1].sub:SetText(rank)
-  card.t[2].value:SetText(num(d.points)); card.t[2].sub:SetText(d.wins .. " V / " .. d.losses .. " D")
-  card.t[3].value:SetText(w.wins .. "/" .. (w.assists or 0) .. "/" .. w.losses); card.t[3].sub:SetText("mundo abierto")
+  card.t[2].value:SetText(num(d.points)); card.t[2].sub:SetText(d.wins .. T(" V / ") .. d.losses .. T(" D"))
+  card.t[3].value:SetText(w.wins .. "/" .. (w.assists or 0) .. "/" .. w.losses); card.t[3].sub:SetText(T("mundo abierto"))
   card.t[4].value:SetText(w.losses > 0 and string.format("%.2f", w.wins / w.losses) or (w.wins > 0 and (w.wins .. "/0") or "-"))
-  card.t[4].sub:SetText("muertes por derrota")
+  card.t[4].sub:SetText(T("muertes por derrota"))
   card.t[5].value:SetText(ns.coin() .. " " .. tostring(res.eco and res.eco.balance[tag] or 0)); card.t[5].sub:SetText("monedas")
   card.t[6].value:SetText(p.k and (p.k .. "/" .. (p.d or 0)) or "-")
-  card.t[6].sub:SetText(p.k and "contra cualquiera" or "no lo comparte")
+  card.t[6].sub:SetText(p.k and T("contra cualquiera") or T("no lo comparte"))
   card.t[6].value:SetTextColor(0.69, 0.44, 1)
   local cst = res.community
-  card.lblCom:SetText("|cffffd100EN LA COMUNIDAD|r" .. (cst and cst.name and ("  |cffaaaaaa" .. cst.name .. "|r") or (ns.Community.id() and "" or "  |cffaaaaaa(modo personal)|r")))
+  card.lblCom:SetText(T("|cffffd100EN LA COMUNIDAD|r") .. (cst and cst.name and (T("  |cffaaaaaa") .. cst.name .. "|r") or (ns.Community.id() and "" or T("  |cffaaaaaa(modo personal)|r"))))
   -- Combates, victimas y asesinos
   local ev, victims, killers = {}, {}, {}
   local function inc(t, k) if k then t[k] = (t[k] or 0) + 1 end end
@@ -822,36 +824,36 @@ function D.openPlayer(tag)
       local won = false
       for _, wn in ipairs(v.winners) do if wn.tag == tag then won = true end end
       if won then
-        ev[#ev + 1] = { ts = v.ts, text = "|cff40ff40Venció|r a " .. ns.fullName(v.victim.char or "?") .. (v.kind == "duel" and " (duelo)" or "") ..
-          (v.zone and ("  |cff999999" .. ns.zoneName(v.zone) .. "|r") or "") }
+        ev[#ev + 1] = { ts = v.ts, text = T("|cff40ff40Venció|r a ") .. ns.fullName(v.victim.char or "?") .. (v.kind == "duel" and T(" (duelo)") or "") ..
+          (v.zone and (T("  |cff999999") .. ns.zoneName(v.zone) .. "|r") or "") }
         if v.kind == "world" then inc(victims, ns.fullName(v.victim.char or "?")) end
       elseif v.victim.tag == tag then
         local names = {}
         for _, wn in ipairs(v.winners) do names[#names + 1] = ns.fullName(wn.char or ns.short(wn.tag)) end
-        ev[#ev + 1] = { ts = v.ts, text = "|cffff6060Perdió|r contra " .. table.concat(names, ", ") .. (v.kind == "duel" and " (duelo)" or "") }
+        ev[#ev + 1] = { ts = v.ts, text = T("|cffff6060Perdió|r contra ") .. table.concat(names, ", ") .. (v.kind == "duel" and T(" (duelo)") or "") }
         if v.kind == "world" then for _, n in ipairs(names) do inc(killers, n) end end
       end
     end
   end
   for _, k in ipairs(res.unvKills or {}) do
     if k.tag == tag then
-      ev[#ev + 1] = { ts = k.ts, text = (k.role == "assist" and "|cff80c0ffAsistió|r contra " or "|cff40ff40Mató|r a ") .. ns.fullName(k.vchar) ..
-        " |cff999999(sin addon)|r" }
+      ev[#ev + 1] = { ts = k.ts, text = (k.role == "assist" and T("|cff80c0ffAsistió|r contra ") or T("|cff40ff40Mató|r a ")) .. ns.fullName(k.vchar) ..
+        T(" |cff999999(sin addon)|r") }
       if k.role ~= "assist" then inc(victims, ns.fullName(k.vchar)) end
     end
   end
   for _, dd in ipairs(res.unvDeaths or {}) do
     if dd.tag == tag then
       local first = dd.enemies and dd.enemies:match("^(%S+)")
-      ev[#ev + 1] = { ts = dd.ts, text = "|cffff6060Murió|r" .. (first and (" (cerca: " .. dd.enemies:gsub(" ", ", ") .. ")") or "") ..
-        (dd.zone and ("  |cff999999" .. ns.zoneName(dd.zone) .. "|r") or "") }
+      ev[#ev + 1] = { ts = dd.ts, text = T("|cffff6060Murió|r") .. (first and (T(" (cerca: ") .. dd.enemies:gsub(" ", ", ") .. ")") or "") ..
+        (dd.zone and (T("  |cff999999") .. ns.zoneName(dd.zone) .. "|r") or "") }
       inc(killers, first)
     end
   end
   table.sort(ev, function(x, y) return x.ts > y.ts end)
   for i, f in ipairs(card.fights.lines) do
     local e = ev[i]
-    f:SetText(e and ("|cff999999" .. fmtTime(e.ts) .. "|r  " .. e.text) or (i == 1 and "|cff999999Sin combates registrados.|r" or ""))
+    f:SetText(e and ("|cff999999" .. fmtTime(e.ts) .. "|r  " .. e.text) or (i == 1 and T("|cff999999Sin combates registrados.|r") or ""))
   end
   local function top(t, box)
     local l = {}
@@ -859,7 +861,7 @@ function D.openPlayer(tag)
     table.sort(l, function(x, y) return x.n > y.n end)
     for i, f in ipairs(box.lines) do
       local e = l[i]
-      f:SetText(e and (e.k .. "  |cffffd100x" .. e.n .. "|r") or (i == 1 and "|cff999999Nadie todavía.|r" or ""))
+      f:SetText(e and (e.k .. T("  |cffffd100x") .. e.n .. "|r") or (i == 1 and T("|cff999999Nadie todavía.|r") or ""))
     end
   end
   top(victims, card.victims)
@@ -868,7 +870,7 @@ function D.openPlayer(tag)
   local mins, week = {}, {}
   local since = ns.now() - 7 * 86400
   for id, r in pairs(ns.db.recs) do
-    if r.t == "Z" and r.area and r.min and r.area:sub(1, 2) == "p:" and ns.authorOf(id) == tag and ns.sameRT(r.rt) then
+    if r.t == "Z" and r.area and r.min and r.area:sub(1, 2) == T("p:") and ns.authorOf(id) == tag and ns.sameRT(r.rt) then
       local pid = r.area:sub(3)
       mins[pid] = (mins[pid] or 0) + r.min
       if (r.ts or 0) >= since then week[pid] = (week[pid] or 0) + r.min end
@@ -882,10 +884,10 @@ function D.openPlayer(tag)
     if e then
       local cp = res.cpoints and res.cpoints[e.id]
       local t = res.territory and res.territory["p:" .. e.id]
-      setLine(f, string.format("%s%s   |cffffd100%d min|r   |cff999999(%d en los últimos 7 días)|r", ns.facIcon and ns.facIcon(t and t.owner or "Neutral", 14) or "",
-        cp and cp.name or e.id, e.m, week[e.id] or 0), cp and function() ns.UI.openPointMap(cp) end or nil, "Clic: ver el punto en el mapa")
+      setLine(f, string.format(T("%s%s   |cffffd100%d min|r   |cff999999(%d en los últimos 7 días)|r"), ns.facIcon and ns.facIcon(t and t.owner or T("Neutral"), 14) or "",
+        cp and cp.name or e.id, e.m, week[e.id] or 0), cp and function() ns.UI.openPointMap(cp) end or nil, T("Clic: ver el punto en el mapa"))
     else
-      setLine(f, i == 1 and "|cff999999Todavía no ha estado en ningún punto de control.|r" or "")
+      setLine(f, i == 1 and T("|cff999999Todavía no ha estado en ningún punto de control.|r") or "")
     end
   end
   if card.rivals then card.rivals:SetShown(tag == ns.me.tag) end
@@ -906,7 +908,7 @@ function D.openPlayer(tag)
     if e then
       local sel = e.tag == tag
       setLine(f, string.format("%s%s%s|r", ns.classIcon(e.p.class, 14), sel and "|cffffd100> " or (e.on and "|cff40ff40" or "|cffaaaaaa"),
-        ns.fullName(e.p.char or ns.short(e.tag))), function() D.openPlayer(e.tag) end, ns.short(e.tag) .. (e.on and " · conectado" or "") .. " · clic: ver su ficha")
+        ns.fullName(e.p.char or ns.short(e.tag))), function() D.openPlayer(e.tag) end, ns.short(e.tag) .. (e.on and T(" · conectado") or "") .. T(" · clic: ver su ficha"))
     else
       setLine(f, "")
     end
@@ -920,11 +922,11 @@ end
 ---------------------------------------------------------------------------
 local terr
 local OWN_RGB = { Alliance = { 0.29, 0.55, 1 }, Horde = { 1, 0.29, 0.29 }, Disputada = { 1, 0.82, 0 }, Neutral = { 0.55, 0.55, 0.55 } }
-local OWN_NAME = { Alliance = "Alianza", Horde = "Horda", Disputada = "En disputa", Neutral = "Neutral" }
+local OWN_NAME = { Alliance = T("Alianza"), Horde = T("Horda"), Disputada = T("En disputa"), Neutral = T("Neutral") }
 
 function D.buildTerritory(parent, W)
   W = (W or 930) - 26
-  local sf = CreateFrame("ScrollFrame", nil, parent, "UIPanelScrollFrameTemplate")
+  local sf = CreateFrame("ScrollFrame", nil, parent, T("UIPanelScrollFrameTemplate"))
   sf:SetSize(W, 470)
   terr = CreateFrame("Frame", nil, sf)
   terr:SetSize(W, 900)
@@ -934,7 +936,7 @@ function D.buildTerritory(parent, W)
   -- Marcador
   local q = math.floor((W - 18) / 4)
   terr.score = {}
-  for i, k in ipairs({ "Alliance", "Disputada", "Horde", "Neutral" }) do
+  for i, k in ipairs({ "Alliance", "Disputada", "Horde", T("Neutral") }) do
     local t = tile(0, OWN_NAME[k]:upper(), terr, 0, q, 58)
     t:ClearAllPoints(); t:SetPoint("TOPLEFT", (i - 1) * (q + 6), 0)
     t.icon = t:CreateTexture(nil, "ARTWORK")
@@ -951,7 +953,7 @@ function D.buildTerritory(parent, W)
   terr.filter = "all"
   terr.fbtn = {}
   local prev
-  for _, f in ipairs({ { "all", "Todos" }, { "map", "Mi mapa" }, { "hot", "Con actividad" }, { "mine", "Mi facción" } }) do
+  for _, f in ipairs({ { "all", T("Todos") }, { "map", T("Mi mapa") }, { "hot", T("Con actividad") }, { "mine", T("Mi facción") } }) do
     local b = ns.UI.makeButton(terr, f[2], 64, 20)
     if prev then b:SetPoint("RIGHT", prev, "LEFT", -4, 0) else b:SetPoint("TOPRIGHT", 0, -62) end
     b:SetScript("OnClick", function() terr.filter = f[1]; if ns.results then D.refreshTerritory(ns.results) end end)
@@ -1021,15 +1023,15 @@ function D.refreshTerritory(res)
     local f = res.factions and res.factions[k]
     if k == "Alliance" or k == "Horde" then
       local disc = R._preContrib and R.discountAt(R._preContrib, k, ns.now()) or 0
-      sc.sub:SetText(string.format("puntos · +%s por control · tienda -%d %%", num(f and f.ctrlPts or 0), math.floor(disc * 100 + 0.5)))
+      sc.sub:SetText(string.format(T("puntos · +%s por control · tienda -%d %%"), num(f and f.ctrlPts or 0), math.floor(disc * 100 + 0.5)))
     else
-      sc.sub:SetText(k == "Disputada" and "ninguna facción llega al " .. math.floor((R.CONTROL_SHARE or 0.55) * 100) .. " %" or "sin influencia suficiente")
+      sc.sub:SetText(k == "Disputada" and T("ninguna facción llega al ") .. math.floor((R.CONTROL_SHARE or 0.55) * 100) .. " %" or T("sin influencia suficiente"))
     end
   end
   local hl = tonumber(ns.cfg("ctrlHalfLife")) or 0
-  terr.rules:SetText(string.format("|cffaaaaaaPara controlar un punto: %d de influencia y el %d %%. Influencia de los últimos %d días%s. Clic en un punto: abrir el mapa.|r",
+  terr.rules:SetText(string.format(T("|cffaaaaaaPara controlar un punto: %d de influencia y el %d %%. Influencia de los últimos %d días%s. Clic en un punto: abrir el mapa.|r"),
     need, math.floor((R.CONTROL_SHARE or 0.55) * 100), R.TERRITORY_DAYS or 7,
-    hl > 0 and string.format(", que pierde la mitad cada %d h", hl) or ""))
+    hl > 0 and string.format(T(", que pierde la mitad cada %d h"), hl) or ""))
   for id, b in pairs(terr.fbtn) do ns.Theme.select(b, terr.filter == id) end
   local myMap = ns.Radar and ns.Radar.mapPos and ns.Radar.mapPos()
   local inside = ns.Radar and ns.Radar.insidePts or {}
@@ -1061,17 +1063,17 @@ function D.refreshTerritory(res)
     local ec = e.inside and { 1, 0.82, 0 } or rgb
     for _, ed in ipairs(c.edges) do ed:SetColorTexture(ec[1], ec[2], ec[3], e.inside and 1 or 0.7) end
     c.banner:SetTexture(ns.FAC_ICON and ns.FAC_ICON[t.owner] or nil)
-    c.name:SetText(t.name .. (e.inside and "  |cffffd100(estás dentro)|r" or ""))
+    c.name:SetText(t.name .. (e.inside and T("  |cffffd100(estás dentro)|r") or ""))
     local a, h = t.inf.Alliance, t.inf.Horde
     local total = a + h
     if total < need then
-      c.state:SetText(string.format("|cff999999Sin control · influencia %s / %d|r", num(total), need))
+      c.state:SetText(string.format(T("|cff999999Sin control · influencia %s / %d|r"), num(total), need))
       c.bar.a:SetWidth(math.max(0.01, c.w * a / need)); c.bar.h:SetWidth(math.max(0.01, c.w * h / need))
       c.bar.a:SetShown(a > 0); c.bar.h:SetShown(h > 0)
       c.bar.mark:Hide()
     else
       local pa = a / total
-      c.state:SetText(string.format("|cff%02x%02x%02x%s|r  ·  |cff4a8cffA %d %%|r  |cffff4a4aH %d %%|r", rgb[1] * 255, rgb[2] * 255, rgb[3] * 255,
+      c.state:SetText(string.format(T("|cff%02x%02x%02x%s|r  ·  |cff4a8cffA %d %%|r  |cffff4a4aH %d %%|r"), rgb[1] * 255, rgb[2] * 255, rgb[3] * 255,
         OWN_NAME[t.owner], math.floor(pa * 100 + 0.5), 100 - math.floor(pa * 100 + 0.5)))
       c.bar.a:SetWidth(math.max(0.01, c.w * pa)); c.bar.h:SetWidth(math.max(0.01, c.w * (1 - pa)))
       c.bar.a:SetShown(pa > 0); c.bar.h:SetShown(pa < 1)
@@ -1079,18 +1081,19 @@ function D.refreshTerritory(res)
     end
     local ins = cp and ns.Radar and ns.Radar.insideCount and ns.Radar.insideCount(cp) or { Alliance = 0, Horde = 0 }
     local rec = t.recent or { Alliance = 0, Horde = 0 }
-    c.line1:SetText(string.format("Dentro ahora: |cff4a8cff%d|r / |cffff4a4a%d|r    Última hora: |cff4a8cff+%s|r / |cffff4a4a+%s|r",
+    c.line1:SetText(string.format(T("Dentro ahora: |cff4a8cff%d|r / |cffff4a4a%d|r    Última hora: |cff4a8cff+%s|r / |cffff4a4a+%s|r"),
       ins.Alliance, ins.Horde, num(rec.Alliance), num(rec.Horde)))
-    c.line2:SetText(string.format("|cff999999Victorias: %d A / %d H  ·  última actividad: %s|r", t.wins.Alliance, t.wins.Horde,
-      t.lastTs and agoShort(t.lastTs) or "nunca"))
+    c.line2:SetText(string.format(T("|cff999999Victorias: %d A / %d H  ·  última actividad: %s|r"), t.wins.Alliance, t.wins.Horde,
+      t.lastTs and agoShort(t.lastTs) or T("nunca")))
     c:SetAlpha((e.active or e.here) and 1 or 0.6)
     c.cp = cp
-    c.tip = { t.name, string.format("Influencia: Alianza %s · Horda %s", num(a), num(h)),
-      string.format("Minutos de presencia (7 días): Alianza %d · Horda %d", t.presence.Alliance, t.presence.Horde),
-      "Más rango = más influencia (+" .. math.floor((ns.cfg("rankCtrl") or 0) * 100 + 0.5) .. " % por rango).",
-      "|cff999999Clic: abrir el mapa y marcar el punto|r" }
+    c.tip = { t.name, string.format(T("Influencia: Alianza %s · Horda %s"), num(a), num(h)),
+      string.format(T("Minutos de presencia (7 días): Alianza %d · Horda %d"), t.presence.Alliance, t.presence.Horde),
+      T("Más rango = más influencia (+") .. math.floor((ns.cfg("rankCtrl") or 0) * 100 + 0.5) .. T(" % por rango)."),
+      T("|cff999999Clic: abrir el mapa y marcar el punto|r") }
     c:Show()
   end
   for i = #shown + 1, #terr.cards do terr.cards[i]:Hide() end
   terr:SetHeight(92 + math.ceil(math.max(1, #shown) / 3) * (cwH + 8))
 end
+end) -- ns.defer

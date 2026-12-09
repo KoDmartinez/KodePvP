@@ -2,6 +2,8 @@
 -- tenga o no el addon. Todo se guarda en tu ordenador; solo se comparte un
 -- resumen (estadisticas "declaradas") si lo permites.
 local ADDON, ns = ...
+local T = ns.T
+ns.defer(function() -- (1.0.2) se ejecuta en ADDON_LOADED (Boot.lua)
 local P = {}
 ns.Personal = P
 
@@ -88,9 +90,9 @@ function P.onKill(snap, how)
   local kos = ns.db.kos[key] ~= nil
   pushEvent({ t = "K", ts = now, char = o.char, lvl = o.lvl, class = o.class, zone = ns.me.zone, how = how, revenge = revenge })
   local extra = {}
-  if revenge then extra[#extra + 1] = "|cff00ff00¡venganza!|r" end
-  if kos then extra[#extra + 1] = "|cffff8000estaba en tu lista|r" end
-  ns.notify("kills", string.format("Has matado a |cffffff00%s|r. Racha: %d%s", o.char, p.streak,
+  if revenge then extra[#extra + 1] = T("|cff00ff00¡venganza!|r") end
+  if kos then extra[#extra + 1] = T("|cffff8000estaba en tu lista|r") end
+  ns.notify("kills", string.format(T("Has matado a |cffffff00%s|r. Racha: %d%s"), o.char, p.streak,
     #extra > 0 and (" · " .. table.concat(extra, " · ")) or ""))
   ns.fire("P_UPDATE")
   ns.fire("P_KILL_DONE", { char = o.char, key = key, streak = p.streak, revenge = revenge, kos = kos })
@@ -147,10 +149,10 @@ function P.onDeath(d)
     ns.db.kos[key] = { char = o.char, added = now, auto = true }
     added = true
   end
-  ns.notify("kills", string.format("Te ha matado |cffffff00%s|r%s%s%s", o.char,
-    sure and "" or " (probablemente)",
-    #others > 0 and (" con " .. table.concat(others, ", ")) or "",
-    added and ". Añadido a tu lista de matar a la vista." or "."))
+  ns.notify("kills", string.format(T("Te ha matado |cffffff00%s|r%s%s%s"), o.char,
+    sure and "" or T(" (probablemente)"),
+    #others > 0 and (T(" con ") .. table.concat(others, ", ")) or "",
+    added and T(". Añadido a tu lista de matar a la vista.") or "."))
   ns.fire("P_UPDATE")
 end
 
@@ -178,14 +180,14 @@ local function alert(s)
   if lastAlert[s.key] and now - lastAlert[s.key] < ns.cfg("kosAlertEvery") then return end
   lastAlert[s.key] = now
   local o = db().opp[s.key]
-  local text = string.format("¡%s está cerca!%s", ns.fullName(s.char),
-    (o and o.deaths > 0) and (" Te ha matado " .. o.deaths .. (o.deaths == 1 and " vez." or " veces.")) or "")
+  local text = string.format(T("¡%s está cerca!%s"), ns.fullName(s.char),
+    (o and o.deaths > 0) and (T(" Te ha matado ") .. o.deaths .. (o.deaths == 1 and T(" vez.") or T(" veces."))) or "")
   ns.notify("kos", "|cffff2020" .. text .. "|r", s.key)
   if ns.db.settings.kosSound ~= false then
     pcall(PlaySound, (SOUNDKIT and SOUNDKIT.RAID_WARNING) or 8959)
   end
   if RaidNotice_AddMessage and RaidWarningFrame then
-    pcall(RaidNotice_AddMessage, RaidWarningFrame, "KODE PvP: " .. text, ChatTypeInfo and ChatTypeInfo["RAID_WARNING"] or { r = 1, g = 0.2, b = 0.2 })
+    pcall(RaidNotice_AddMessage, RaidWarningFrame, T("KODE PvP: ") .. text, ChatTypeInfo and ChatTypeInfo["RAID_WARNING"] or { r = 1, g = 0.2, b = 0.2 })
   end
 end
 
@@ -220,9 +222,9 @@ end
 
 function P.sessionText()
   local s = P.session
-  return string.format("Hoy: %d asesinatos, %d muertes%s%s", s.kills, s.deaths,
-    s.revenges > 0 and (", " .. s.revenges .. (s.revenges == 1 and " venganza" or " venganzas")) or "",
-    s.best > 1 and (", mejor racha " .. s.best) or "")
+  return string.format(T("Hoy: %d asesinatos, %d muertes%s%s"), s.kills, s.deaths,
+    s.revenges > 0 and (", " .. s.revenges .. (s.revenges == 1 and T(" venganza") or T(" venganzas"))) or "",
+    s.best > 1 and (T(", mejor racha ") .. s.best) or "")
 end
 
 ---------------------------------------------------------------------------
@@ -235,3 +237,4 @@ ns.listen("READY", function()
 end)
 ns.listen("P_KILL", function(snap, how) P.onKill(snap, how) end)
 ns.listen("P_DEATH", function(d) P.onDeath(d) end)
+end) -- ns.defer

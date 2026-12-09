@@ -2,6 +2,8 @@
 -- (no se comparte). Basico, KODE, Clasico (estilo logros) y Retail, con la
 -- transparencia del fondo de las ventanas configurable.
 local ADDON, ns = ...
+local TR = ns.T
+ns.defer(function() -- (1.0.2) se ejecuta en ADDON_LOADED (Boot.lua)
 local T = {}
 ns.Theme = T
 
@@ -10,7 +12,7 @@ local TIP = "Interface\\Tooltips\\UI-Tooltip-Border"
 
 T.LIST = {
   {
-    id = "clasico", name = "Básico",
+    id = "clasico", name = TR("Básico"),
     backdrop = { bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark", edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
       tile = true, tileSize = 32, edgeSize = 32, insets = { left = 8, right = 8, top = 8, bottom = 8 } },
     bg = { 1, 1, 1, 1 }, border = { 1, 1, 1, 1 },
@@ -31,7 +33,7 @@ T.LIST = {
     rows = { alt = { 1, 1, 1, 0.035 }, sel = { 1, 0.843, 0, 0.2 }, section = { 1, 0.843, 0, 0.1 }, header = { 1, 0.843, 0 } },
   },
   {
-    id = "logros", name = "Clásico",
+    id = "logros", name = TR("Clásico"),
     backdrop = { bgFile = W, edgeFile = "Interface\\AchievementFrame\\UI-Achievement-WoodBorder", edgeSize = 32,
       insets = { left = 8, right = 8, top = 8, bottom = 8 } },
     bg = { 0.11, 0.08, 0.05, 1 }, border = { 1, 1, 1, 1 },
@@ -45,7 +47,7 @@ T.LIST = {
   {
     -- Aspecto del WoW actual (Dragonflight / The War Within / Midnight): marco metalico
     -- NineSlice si el cliente lo tiene, fondo de roca oscuro, botones rojos y acentos dorados.
-    id = "retail", name = "Retail",
+    id = "retail", name = TR("Retail"),
     backdrop = { bgFile = W, edgeFile = W, edgeSize = 1, insets = { left = 1, right = 1, top = 1, bottom = 1 } },
     bg = { 0.055, 0.055, 0.06, 1 }, border = { 0.45, 0.4, 0.32, 1 },
     nineSlice = "ButtonFrameTemplateNoPortrait",
@@ -270,3 +272,4 @@ function T.setAlpha(a)
   ns.db.settings.uiAlpha = math.max(0.2, math.min(1, a))
   T.apply()
 end
+end) -- ns.defer
