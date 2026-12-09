@@ -1,7 +1,8 @@
 # Publica KodePvP en CurseForge automaticamente.
-# - Al subir (push) a main un cambio de "## Version:" en KodePvP.toc: crea la etiqueta
-#   (p. ej. 1.0.2), la Release de GitHub y sube el archivo a CurseForge.
-# - Tambien al publicar una Release a mano en GitHub.
+# 1) Al subir (push) a main un cambio de "## Version:" en KodePvP.toc, el trabajo "etiqueta"
+#    crea la etiqueta (p. ej. 1.0.3) y lanza este mismo flujo sobre ella.
+# 2) El trabajo "publicar" (sobre una etiqueta o una Release publicada a mano) empaqueta
+#    y sube el archivo a CurseForge.
 # Necesita el secreto CF_API_KEY y "Read and write permissions" en Settings > Actions.
 name: Publicar en CurseForge
 
@@ -11,9 +12,40 @@ on:
     paths: [KodePvP.toc]
   release:
     types: [published]
+  workflow_dispatch:
 
 jobs:
-  release:
+  etiqueta:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Crear la etiqueta y lanzar la publicacion
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TOC=$(grep -E '^## Version:' KodePvP.toc | sed 's/## Version: //' | tr -d '\r ')
+          CORE=$(grep -E '^ns.VERSION = ' Core.lua | sed 's/.*"\(.*\)".*/\1/')
+          if [ "$TOC" != "$CORE" ]; then echo "::error::Version distinta en KodePvP.toc ($TOC) y Core.lua ($CORE)"; exit 1; fi
+          if ! grep -q "^## $TOC" CHANGELOG.md; then echo "::error::Falta la seccion '## $TOC' en CHANGELOG.md"; exit 1; fi
+          if git rev-parse -q --verify "refs/tags/$TOC" >/dev/null || git rev-parse -q --verify "refs/tags/v$TOC" >/dev/null; then
+            echo "La version $TOC ya tiene etiqueta: no se hace nada."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TOC" -m "KodePvP $TOC"
+          git push origin "$TOC"
+          gh workflow run "${{ github.workflow }}" --ref "$TOC"
+          echo "Etiqueta $TOC creada y publicacion lanzada."
+
+  publicar:
+    if: github.event_name != 'push' && github.ref_type == 'tag'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -24,35 +56,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
       - name: Comprobar configuracion y version
-        id: ver
         run: |
           if [ -z "$CF_API_KEY" ]; then echo "::error::Falta el secreto CF_API_KEY"; exit 1; fi
           if ! grep -qE '^## X-Curse-Project-ID: [1-9][0-9]*' KodePvP.toc; then echo "::error::Falta ## X-Curse-Project-ID en KodePvP.toc"; exit 1; fi
           TOC=$(grep -E '^## Version:' KodePvP.toc | sed 's/## Version: //' | tr -d '\r ')
-          CORE=$(grep -E '^ns.VERSION = ' Core.lua | sed 's/.*"\(.*\)".*/\1/')
-          if [ "$TOC" != "$CORE" ]; then echo "::error::Version distinta en KodePvP.toc ($TOC) y Core.lua ($CORE)"; exit 1; fi
-          if ! grep -q "^## $TOC" CHANGELOG.md; then echo "::error::Falta la seccion '## $TOC' en CHANGELOG.md"; exit 1; fi
-          echo "version=$TOC" >> "$GITHUB_OUTPUT"
-          if [ "${{ github.event_name }}" = "release" ]; then
-            TAG="${GITHUB_REF_NAME#v}"
-            if [ "$TAG" != "$TOC" ]; then echo "::error::La etiqueta ($GITHUB_REF_NAME) no coincide con la version ($TOC)"; exit 1; fi
-            echo "publish=yes" >> "$GITHUB_OUTPUT"
-          elif git rev-parse -q --verify "refs/tags/$TOC" >/dev/null || git rev-parse -q --verify "refs/tags/v$TOC" >/dev/null; then
-            echo "La version $TOC ya esta publicada: no se hace nada."
-            echo "publish=no" >> "$GITHUB_OUTPUT"
-          else
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git tag -a "$TOC" -m "KodePvP $TOC"
-            git push origin "$TOC"
-            echo "Etiqueta $TOC creada."
-            echo "publish=yes" >> "$GITHUB_OUTPUT"
-          fi
-
+          TAG="${GITHUB_REF_NAME#v}"
+          if [ "$TAG" != "$TOC" ]; then echo "::error::La etiqueta ($GITHUB_REF_NAME) no coincide con la version del .toc ($TOC)"; exit 1; fi
+          echo "Publicando $TOC"
       - name: Empaquetar y subir
-        if: steps.ver.outputs.publish == 'yes'
         uses: BigWigsMods/packager@v2
         with:
           args: -n "KodePvP {project-version}:{package-name}-{project-version}"
