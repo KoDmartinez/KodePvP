@@ -67,4 +67,4 @@ jobs:
       - name: Empaquetar y subir
         uses: BigWigsMods/packager@v2
         with:
-          args: -n "KodePvP {project-version}:{package-name}-{project-version}"
+          args: -n "{package-name}-{project-version}:KodePvP {project-version}"
