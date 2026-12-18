@@ -4,7 +4,7 @@
 ## Notes-esES: PvP de mundo abierto y duelos: tus estadísticas, lista de matar a la vista, ranking, territorio, radar en el mapa, rangos, temporadas, monedas y tienda. /kpvp
 ## Notes-esMX: PvP de mundo abierto y duelos: tus estadísticas, lista de matar a la vista, ranking, territorio, radar en el mapa, rangos, temporadas, monedas y tienda. /kpvp
 ## Author: KODE
-## Version: 1.0.2
+## Version: 1.0.3
 ## SavedVariables: KodePvPDB
 ## X-License: MIT
 ## X-Category: PvP

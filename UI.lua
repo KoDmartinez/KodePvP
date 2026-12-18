@@ -1069,6 +1069,9 @@ end
 -- Novedades: se muestran solas la primera vez que se abre una version nueva
 ---------------------------------------------------------------------------
 ns.CHANGELOG = {
+  { "1.0.3", {
+    T("Arreglado: el paquete de CurseForge 1.0.1 y 1.0.2 no incluía las librerías del botón del minimapa ni el icono de la moneda K."),
+  } },
   { "1.0.2", {
     T("Inglés por defecto y castellano como segunda opción: Opciones › Language / Idioma (se aplica al recargar). Los comandos también funcionan en inglés (/kpvp shop, territory, claim, layer...)."),
     T("Comunidad pública: una para los reinos PvP y otra para los PvE, abierta a todos los que tienen KODE PvP, de cualquier servidor. Entra con un clic desde Comunidad. Sin dueño y con las reglas por defecto. Si te unes a una privada, sales de la pública."),

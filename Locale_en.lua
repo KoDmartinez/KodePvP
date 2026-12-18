@@ -1333,4 +1333,5 @@ ns.L_EN = {
   ["Listas: clic en el título de una columna para ordenar (otro clic, al revés; el tercero vuelve al orden original)."] = "Lists: click a column title to sort (click again to reverse; a third click restores the original order).",
   ["Enemigos: la zona de los enemigos matados sin addon sale donde estaba quien lo mató."] = "Enemies: the zone of enemies killed without the addon shows where their killer was.",
   ["Arreglado: al salir de una comunidad, a los demás no les llegaba el aviso de salida."] = "Fixed: when leaving a community, the others never got the leave notice.",
+  ["Arreglado: el paquete de CurseForge 1.0.1 y 1.0.2 no incluía las librerías del botón del minimapa ni el icono de la moneda K."] = "Fixed: the CurseForge package for 1.0.1 and 1.0.2 was missing the minimap button libraries and the K coin icon.",
 }

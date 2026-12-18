@@ -1,3 +1,13 @@
+## 1.0.3
+
+**English**
+
+- Fixed: the CurseForge package for 1.0.1 and 1.0.2 was missing the minimap button libraries and the K coin icon.
+
+**Español**
+
+- Arreglado: el paquete de CurseForge 1.0.1 y 1.0.2 no incluía las librerías del botón del minimapa ni el icono de la moneda K.
+
 ## 1.0.2
 
 **English**

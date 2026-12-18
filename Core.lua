@@ -3,7 +3,7 @@ local ADDON, ns = ...
 ns.defer(function() -- (1.0.2) se ejecuta en ADDON_LOADED (Boot.lua)
 _G.KodePvP = ns -- acceso para depuracion (/dump KodePvP)
 
-ns.VERSION = "1.0.2"
+ns.VERSION = "1.0.3"
 ns.PROTO = 3          -- version del protocolo de sincronizacion (3: 1.0.0 CurseForge, datos reiniciados)
 ns.RULES = 1          -- version de las reglas de puntuacion
 ns.PREFIX = "KODEPVP"
