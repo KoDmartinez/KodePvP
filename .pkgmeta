@@ -9,6 +9,7 @@ ignore:
   - test
   - .github
   - CURSEFORGE.md
+  - curseforge
   - README.md
   - CHANGELOG.md
   - .gitignore

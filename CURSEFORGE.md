@@ -2,10 +2,11 @@
 
 **Open-world PvP and duels with your friends — and against everyone.**
 
-> Note: the in-game interface is currently in **Spanish**. An English version is planned. Zone and class names already appear in your game's language.
+> The interface is in **English** by default, with **Spanish** available in Options › Language. Zone and class names appear in your game's language.
 
 ## Features
 
+- **Public community**: no friends with the addon yet? Join the open community for your realm type (PvP or PvE) with one click and compete with everyone who has KODE PvP, from any server.
 - **Private communities**: create one or join with a code (KODE-XXXX-XXXX). Data is shared only among members. Invite Battle.net friends, your group or your guild with one click.
 - **Open-world and duel rankings**, Alliance and Horde side by side, with gold, silver and bronze medals. Defeating a medalist is worth more points.
 - **Global ranking** with everyone who has the addon (PvP and PvE realms kept separate), without showing your BattleTag. You can opt out.
@@ -21,7 +22,7 @@ No servers needed: addons talk to each other through hidden messages (channel, g
 ## Getting started
 
 1. Type `/kpvp` or click the minimap button.
-2. In **Comunidad** (Community), create one (you become the owner) or join with the code you were given.
+2. In **Community**, join the public community, create your own (you become the owner) or join with the code you were given.
 3. Go fight! Victories against players with the addon are confirmed automatically.
 
 MIT license. Includes LibStub, CallbackHandler-1.0, LibDataBroker-1.1 and LibDBIcon-1.0.
@@ -32,8 +33,11 @@ MIT license. Includes LibStub, CallbackHandler-1.0, LibDataBroker-1.1 and LibDBI
 
 **PvP de mundo abierto y duelos para jugar con tus amigos (y contra todos).**
 
+> La interfaz está en **inglés** por defecto y en **castellano** desde Opciones › Language / Idioma.
+
 ## Qué hace
 
+- **Comunidad pública**: ¿aún no tienes amigos con el addon? Únete con un clic a la comunidad abierta de tu tipo de reino (PvP o PvE) y compite con todos los que tienen KODE PvP, de cualquier servidor.
 - **Comunidades privadas**: crea una o únete con un código (KODE-XXXX-XXXX). Solo compartís datos entre vosotros. Invita con un clic a amigos de Battle.net, grupo o hermandad.
 - **Ranking de mundo abierto y duelos**, Alianza y Horda por separado, con medallas de oro, plata y bronce. Vencer a un medallista da más puntos.
 - **Ranking global** con todos los que tienen el addon (PvP y PvE por separado), sin mostrar tu BattleTag. Puedes no salir.
